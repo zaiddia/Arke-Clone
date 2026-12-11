@@ -883,6 +883,10 @@ const SHARED_STATE: &[(&str, &str)] = &[
         "display preference: set only in prefs::apply, which bumps prefs::Revision",
     ),
     (
+        "prefs.rs HOVER_PREVIEW",
+        "no view draws from it: read when the pointer moves over a file, to start the peek",
+    ),
+    (
         "prefs.rs LOOK_H",
         "display preference: set only through its setter, which bumps prefs::Revision",
     ),

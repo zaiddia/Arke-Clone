@@ -395,15 +395,21 @@ const PEEK_GRACE: Duration = Duration::from_millis(250);
 /// when the pointer leaves the file and the card, on a key, a press, or a scroll of the list.
 #[derive(Default)]
 pub(crate) struct Peek {
-    /// The file the pointer rests on, waiting for [`PEEK_DELAY`]: its index and name, and where
-    /// the pointer is.
-    pending: Option<(usize, Arc<str>, gpui::Point<Pixels>, gpui::Task<()>)>,
+    /// The file the pointer rests on, waiting for [`PEEK_DELAY`].
+    pending: Option<PeekWait>,
     /// The file shown, by name, and where the pointer was when it opened.
     pub(crate) open: Option<(Arc<str>, gpui::Point<Pixels>)>,
     /// The pointer is on the card.
     on_card: bool,
     /// The pointer left the file: closes after [`PEEK_GRACE`] unless it reaches the card.
     closing: Option<gpui::Task<()>>,
+}
+
+/// A file waiting for the peek: its index and name in the list, and the timer that opens it.
+struct PeekWait {
+    ix: usize,
+    name: Arc<str>,
+    _timer: gpui::Task<()>,
 }
 
 /// How long the selection rests before the external preview program is told about it, so that
@@ -943,7 +949,7 @@ impl Explorer {
             .peek
             .pending
             .as_ref()
-            .is_some_and(|(p, n, _, _)| *p == ix && *n == name)
+            .is_some_and(|wait| wait.ix == ix && wait.name == name)
         {
             return;
         }
@@ -962,18 +968,17 @@ impl Explorer {
                 });
             }
         });
-        self.peek.pending = Some((ix, name, at, task));
+        self.peek.pending = Some(PeekWait {
+            ix,
+            name,
+            _timer: task,
+        });
     }
 
     /// The pointer left item `ix`: what waited for it is off, and the peek on it closes unless
     /// the pointer reaches the card within [`PEEK_GRACE`].
     pub(super) fn peek_pointer_left(&mut self, ix: usize, cx: &mut Context<Self>) {
-        if self
-            .peek
-            .pending
-            .as_ref()
-            .is_some_and(|(p, _, _, _)| *p == ix)
-        {
+        if self.peek.pending.as_ref().is_some_and(|wait| wait.ix == ix) {
             self.peek.pending = None;
         }
         if self.peek.open.is_none() || self.peek.on_card {
