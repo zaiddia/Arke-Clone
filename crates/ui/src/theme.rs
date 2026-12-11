@@ -757,6 +757,9 @@ struct DarkShade {
     mica_paper: u32,
     /// How much of the frame color lies over Mica (untinted).
     frame_over_mica: f32,
+    /// Opacity of the paper over Mica when it is clear ([`set_clear_paper`]): the lowest that
+    /// keeps muted text legible (`clear_paper_keeps_text_legible`).
+    clear_paper_over_mica: f32,
     /// Neutral selection strength.
     selection: f32,
 }
@@ -765,11 +768,14 @@ const BLACK_SHADE: DarkShade = DarkShade {
     mica_paper: 0x001e_1f22,
     // Half, so the near-black ground still reads through the material.
     frame_over_mica: 0.5,
+    clear_paper_over_mica: 0.36,
     selection: 0.11,
 };
 const GRAY_SHADE: DarkShade = DarkShade {
     mica_paper: 0x003a_3a3a,
     frame_over_mica: 0.35,
+    // The gray paper is lighter, so its muted text has no room to spare: as opaque as ever.
+    clear_paper_over_mica: 0.45,
     selection: 0.13,
 };
 
@@ -781,6 +787,9 @@ static MICA: AtomicBool = AtomicBool::new(false);
 static ACRYLIC: AtomicBool = AtomicBool::new(false);
 /// The frame (sidebar, top bar) takes the paper's color, as the file list (#576).
 static FRAME_PAPER: AtomicBool = AtomicBool::new(false);
+/// The paper (list, preview) lets more of the material through: glass over the whole window,
+/// not only the frame ([`set_clear_paper`]).
+static CLEAR_PAPER: AtomicBool = AtomicBool::new(false);
 /// Bumped on every mode or accent change. Each window remembers the version it drew and repaints fully on mismatch.
 static LOOK: AtomicU32 = AtomicU32::new(0);
 
@@ -1004,6 +1013,22 @@ pub fn set_acrylic(on: bool) {
     }
 }
 
+/// Lets more of the material show through the paper (the file list, the preview), so the whole
+/// window reads as glass and not only the sidebar and top bar. Only counts under a translucent
+/// material. Returns whether it changed.
+pub fn set_clear_paper(on: bool) -> bool {
+    let changed = CLEAR_PAPER.swap(on, Ordering::Relaxed) != on;
+    if changed {
+        LOOK.fetch_add(1, Ordering::Relaxed);
+    }
+    changed
+}
+
+/// Whether the paper is clear ([`set_clear_paper`]) under a translucent material.
+pub fn clear_paper() -> bool {
+    mica() && CLEAR_PAPER.load(Ordering::Relaxed)
+}
+
 /// Whether the translucent background is Acrylic.
 pub fn acrylic() -> bool {
     mica() && ACRYLIC.load(Ordering::Relaxed)
@@ -1056,6 +1081,10 @@ const PAPER_TINT_CHROMA: f32 = 0.016;
 const MICA_PAPER_LIGHT: u32 = 0x00ff_ffff;
 /// Opacity of the paper over Mica: light, dark.
 const PAPER_OVER_MICA: [f32; 2] = [0.7, 0.45];
+/// Opacity of the paper over Mica in the light theme when it is clear ([`set_clear_paper`]; dark:
+/// [`DarkShade`]). Text there would stay legible with far less; this is where the list still
+/// reads as a sheet and not as text floating on the desktop.
+const CLEAR_PAPER_OVER_MICA_LIGHT: f32 = 0.45;
 /// Opacity of the frame over Mica in the light theme (dark: [`DarkShade`]).
 const FRAME_OVER_MICA_LIGHT: f32 = 0.35;
 /// Opacity of a tinted frame over Mica, in either theme: lighter, the material washes out the
@@ -1343,7 +1372,14 @@ pub fn paper() -> Rgba {
     });
     alpha(
         base,
-        over_material(PAPER_OVER_MICA[usize::from(is_dark())], ACRYLIC_PAPER_COVER),
+        over_material(
+            match (clear_paper(), is_dark()) {
+                (true, true) => dark_shade().clear_paper_over_mica,
+                (true, false) => CLEAR_PAPER_OVER_MICA_LIGHT,
+                (false, dark) => PAPER_OVER_MICA[usize::from(dark)],
+            },
+            ACRYLIC_PAPER_COVER,
+        ),
     )
 }
 
@@ -2404,6 +2440,54 @@ mod tests {
                     "{name} over Acrylic, ink {:06x}: {muted:.2}",
                     pack(palette.ink)
                 );
+            }
+        }
+    }
+
+    /// Clear paper shows more of the material, and muted text on it still keeps 4.5:1 over
+    /// Acrylic's busy backdrop (mid gray, as above) and over Mica's (the wallpaper, blurred and
+    /// tinted toward the theme: a light gray under the light theme, a dark one under the dark).
+    #[test]
+    fn clear_paper_keeps_text_legible() {
+        let [paper_light, paper_dark] = PAPER_OVER_MICA;
+        assert!(CLEAR_PAPER_OVER_MICA_LIGHT < paper_light);
+        assert!(BLACK_SHADE.clear_paper_over_mica < paper_dark);
+        assert!(GRAY_SHADE.clear_paper_over_mica <= paper_dark);
+        let themes = [
+            (
+                &LIGHT,
+                hex(MICA_PAPER_LIGHT),
+                CLEAR_PAPER_OVER_MICA_LIGHT,
+                hex(0x00d0_d0d0),
+            ),
+            (
+                &DARK,
+                hex(BLACK_SHADE.mica_paper),
+                BLACK_SHADE.clear_paper_over_mica,
+                hex(0x0030_3030),
+            ),
+            (
+                &GRAY,
+                hex(GRAY_SHADE.mica_paper),
+                GRAY_SHADE.clear_paper_over_mica,
+                hex(0x0030_3030),
+            ),
+        ];
+        for (palette, paper, over, mica_backdrop) in themes {
+            let acrylic = acrylic_alpha(over, ACRYLIC_PAPER_COVER);
+            for (material, backdrop, opacity) in [
+                ("Acrylic", hex(0x0080_8080), acrylic),
+                ("Mica", mica_backdrop, over),
+            ] {
+                let under = mix(backdrop, paper, opacity);
+                for (role, a) in [("ink", 1.), ("muted", palette.a_muted)] {
+                    let c = contrast(alpha(palette.ink, a), under);
+                    assert!(
+                        c >= 4.5,
+                        "{role} on clear paper over {material}, ink {:06x}: {c:.2}",
+                        pack(palette.ink)
+                    );
+                }
             }
         }
     }

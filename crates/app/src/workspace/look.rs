@@ -18,6 +18,28 @@ pub(crate) fn chosen_accent(accent: crate::settings::Accent) -> Option<u32> {
     }
 }
 
+/// The window background for `material`: the material itself where translucent backgrounds can
+/// be shown, opaque for Solid or where they can't.
+pub(crate) fn backdrop(material: crate::settings::Material) -> gpui::WindowBackgroundAppearance {
+    use crate::settings::Material;
+    use gpui::WindowBackgroundAppearance as Appearance;
+    if material == Material::Solid || !theme::mica_available() {
+        return Appearance::Opaque;
+    }
+    match material {
+        Material::MicaAlt => Appearance::MicaAltBackdrop,
+        Material::Acrylic => Appearance::AcrylicBackdrop,
+        Material::Mica | Material::Solid => Appearance::MicaBackdrop,
+    }
+}
+
+/// The background a new window opens with: the material in the settings, so every Arke window
+/// (the main ones, Properties) starts with it instead of starting with Mica and switching once
+/// it applies the settings.
+pub(crate) fn chosen_backdrop(cx: &App) -> gpui::WindowBackgroundAppearance {
+    backdrop(SettingsStore::try_global(cx).map_or_default(|store| store.read(cx).settings.material))
+}
+
 /// Applies light/dark mode and accent. Mode priority: ARKE_THEME, then settings, then system.
 /// With Mica the window frame follows too, so Mica picks up the same color.
 pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
@@ -55,17 +77,8 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
     // Material follows the setting; machines without Mica always get solid (Acrylic included).
     theme::set_mica(look.material != crate::settings::Material::Solid);
     theme::set_acrylic(look.material == crate::settings::Material::Acrylic);
-    window.set_background_appearance(if theme::mica() {
-        match look.material {
-            crate::settings::Material::MicaAlt => gpui::WindowBackgroundAppearance::MicaAltBackdrop,
-            crate::settings::Material::Acrylic => gpui::WindowBackgroundAppearance::AcrylicBackdrop,
-            crate::settings::Material::Mica | crate::settings::Material::Solid => {
-                gpui::WindowBackgroundAppearance::MicaBackdrop
-            }
-        }
-    } else {
-        gpui::WindowBackgroundAppearance::Opaque
-    });
+    theme::set_clear_paper(look.transparency == crate::settings::Transparency::High);
+    window.set_background_appearance(backdrop(look.material));
     let chosen = match SettingsStore::global(cx).read(cx).settings.theme {
         crate::settings::ThemeMode::Light => Some(false),
         crate::settings::ThemeMode::Dark => Some(true),

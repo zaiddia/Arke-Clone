@@ -26,7 +26,7 @@ use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::keynav::KeyStop as _;
 use crate::settings::{
-    Accent, DarkShade, Density, Material, Settings, SettingsStore, ThemeMode, Tint,
+    Accent, DarkShade, Density, Material, Settings, SettingsStore, ThemeMode, Tint, Transparency,
 };
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme;
@@ -113,6 +113,34 @@ pub(super) fn material(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEleme
             &material_options(),
             p.s.material,
             |st, v| st.material = v,
+            p.ui,
+        ),
+    )
+}
+
+/// How much of the material the file list and the preview let through.
+pub(super) fn transparency_options() -> [(Transparency, Cow<'static, str>); 2] {
+    [
+        (Transparency::Standard, t!("transparency.standard")),
+        (Transparency::High, t!("transparency.high")),
+    ]
+}
+
+/// Whether the transparency is shown: under a translucent material only (Solid has nothing to
+/// show through).
+pub(super) fn transparency_shown(p: &Page<'_>) -> bool {
+    material_shown(p) && p.s.material != Material::Solid
+}
+
+/// The file list's transparency: a line under the material.
+pub(super) fn transparency(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    sub_row(
+        t!("settings.transparency"),
+        choice(
+            "transparency",
+            &transparency_options(),
+            p.s.transparency,
+            |st, v| st.transparency = v,
             p.ui,
         ),
     )

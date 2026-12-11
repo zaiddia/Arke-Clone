@@ -318,6 +318,11 @@ impl Properties {
                 window.focus(&this.focus, cx);
             }),
         ];
+        // A material, accent or theme chosen while this window is open applies here too.
+        let store = SettingsStore::global(cx);
+        subscriptions.push(cx.observe_in(&store, window, |_, _, window, cx| {
+            crate::workspace::apply_theme(window, cx);
+        }));
         // Whether the folder is a favorite (its action's label), and the size units.
         subscriptions.extend(crate::redraw::follow(crate::redraw::Stores::SETTINGS, cx));
         let this = Self {

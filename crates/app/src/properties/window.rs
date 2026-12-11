@@ -13,7 +13,6 @@ use rust_i18n::t;
 use super::{Properties, leaf, sc};
 use crate::explorer::Services;
 use crate::settings::{KeepsUnknownKeys, PropertiesPlace, SettingsStore};
-use crate::theme;
 
 /// Window width and the height it starts with; it then grows to fit what is shown, up to the
 /// height of the screen (only what does not fit on the screen scrolls).
@@ -47,6 +46,7 @@ pub(crate) fn open(
             .ok()
     });
     let bounds = start_bounds(source.as_ref(), cx);
+    let background = crate::workspace::chosen_backdrop(cx);
     let opened = cx.open_window(
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -61,11 +61,8 @@ pub(crate) fn open(
             }),
             focus: true,
             window_min_size: Some(size(px(sc(MIN_WIDTH)), px(sc(MIN_HEIGHT)))),
-            window_background: if theme::mica() {
-                gpui::WindowBackgroundAppearance::MicaBackdrop
-            } else {
-                gpui::WindowBackgroundAppearance::Opaque
-            },
+            // The chosen material, like the main window.
+            window_background: background,
             ..Default::default()
         },
         move |window, cx| {

@@ -593,6 +593,20 @@ pub(super) static ROWS: &[Row] = &[
         &appearance::material_options(),
         &s.material
     ))),
+    // Glass over the whole window: the file list and preview let more of the material through.
+    Row::new(
+        (P::Appearance, G::Colors, 45),
+        "transparency",
+        "settings.transparency",
+        appearance::transparency,
+    )
+    .sub()
+    .when(appearance::transparency_shown)
+    .words(&["glass", "acrylic", "transparent", "see-through", "blur"])
+    .holds(plain!(transparency, |s| label_of(
+        &appearance::transparency_options(),
+        &s.transparency
+    ))),
     Row::new(
         (P::Appearance, G::Colors, 50),
         "tint",

@@ -365,6 +365,7 @@ fn open_workspace_window(
     let window_bounds = start.bounds.unwrap_or_else(|| {
         WindowBounds::Windowed(Bounds::centered(None, default_window_size(cx), cx))
     });
+    let background = workspace::chosen_backdrop(cx);
     let opened = cx.open_window(
         WindowOptions {
             window_bounds: Some(window_bounds),
@@ -378,13 +379,9 @@ fn open_workspace_window(
             focus: start.focus,
             display_id: start.display,
             window_min_size: Some(size(theme::scaled_px(720.), theme::scaled_px(480.))),
-            // Windows 11: Mica shows through the frame (sidebar, top bar); the list is a layer on
-            // top.
-            window_background: if theme::mica() {
-                gpui::WindowBackgroundAppearance::MicaBackdrop
-            } else {
-                gpui::WindowBackgroundAppearance::Opaque
-            },
+            // Windows 11: the chosen material (Mica, Mica Alt or Acrylic) shows through the frame
+            // (sidebar, top bar); the list is a layer on top.
+            window_background: background,
             ..Default::default()
         },
         move |window, cx| {

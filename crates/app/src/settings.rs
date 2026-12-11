@@ -351,6 +351,18 @@ pub(crate) enum Material {
     Solid,
 }
 
+/// How much of the material shows through the file list and the preview (Windows 11, under Mica,
+/// Mica Alt or Acrylic). The sidebar and top bar are always see-through.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum Transparency {
+    /// A light layer, as before this setting.
+    #[default]
+    Standard,
+    /// Glass over the whole window: as much as keeps the text legible (`theme::set_clear_paper`).
+    High,
+}
+
 /// Where a new window opens when no path is given.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -951,6 +963,8 @@ pub(crate) struct Settings {
     pub(crate) tint: Tint,
     /// Stored as `mica` plus `backdrop: "acrylic"` for Acrylic, see [`downgrade_material`].
     pub(crate) material: Material,
+    /// How much of the material the file list and the preview let through.
+    pub(crate) transparency: Transparency,
     /// UI font name; empty means default.
     pub(crate) font: String,
     /// Image drawn under the file list.
@@ -1220,6 +1234,7 @@ impl Default for Settings {
             accent: Accent::default(),
             tint: Tint::default(),
             material: Material::default(),
+            transparency: Transparency::default(),
             dark_shade: DarkShade::default(),
             sidebar_collapsed: false,
             sidebar_peek: false,
