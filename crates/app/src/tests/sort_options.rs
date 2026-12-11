@@ -206,8 +206,8 @@ fn the_background_menu_sorts_the_list(cx: &mut TestAppContext) {
             t!("settings.ascending").into_owned()
         ]
     );
-    // Name, Date modified, Type, Size.
-    cx.simulate_keystrokes("down down down enter");
+    // Name, Date modified, Type, Category, Size.
+    cx.simulate_keystrokes("down down down down enter");
     assert!(menu_labels(&view, cx).is_none(), "the menu closed");
     wait_until(cx, &view, "largest first", |v| {
         names(v) == ["b.txt", "a.txt", "c.jpg"]
