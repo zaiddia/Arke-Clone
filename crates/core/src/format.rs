@@ -37,7 +37,13 @@ pub fn format_size_base(bytes: u64, decimal: bool) -> String {
         value /= step;
         unit += 1;
     }
-    if value < 10.0 {
+    // Decide on what will be shown, after rounding: 1023.6 KB reads 1.0 MB, not 1024 KB, and
+    // 9.96 KB reads 10 KB, not 10.0 KB.
+    if value.round() >= step && unit < UNITS.len() - 1 {
+        value /= step;
+        unit += 1;
+    }
+    if (value * 10.0).round() < 100.0 {
         format!("{value:.1} {}", UNITS[unit])
     } else {
         format!("{value:.0} {}", UNITS[unit])
@@ -480,6 +486,21 @@ mod tests {
         assert_eq!(format_size(1023), "1023 B");
         assert_eq!(format_size(1536), "1.5 KB");
         assert_eq!(format_size(50 * 1024 * 1024), "50 MB");
+    }
+
+    /// Sizes just under a boundary are named after the rounding: never "1024 KB" or "10.0 KB".
+    #[test]
+    fn sizes_round_into_the_next_unit() {
+        assert_eq!(format_size_base(1024 * 1024 - 1, false), "1.0 MB");
+        assert_eq!(format_size_base(1024 * 1024 - 400, false), "1.0 MB");
+        assert_eq!(format_size_base(1024 * 1023, false), "1023 KB");
+        assert_eq!(format_size_base(999_999, true), "1.0 MB");
+        assert_eq!(format_size_base(999_400, true), "999 KB");
+        assert_eq!(format_size_base(10 * 1024 - 1, false), "10 KB");
+        assert_eq!(format_size_base(9 * 1024 + 900, false), "9.9 KB");
+        assert_eq!(format_size_base(9_960, true), "10 KB");
+        assert_eq!(format_size_base(1024, false), "1.0 KB");
+        assert_eq!(format_size_base(u64::MAX, false), "16384 PB");
     }
 
     #[test]
