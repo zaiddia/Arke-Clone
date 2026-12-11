@@ -726,34 +726,38 @@ fn parse_date_span(s: &str, clock: Clock) -> Option<(i64, i64)> {
                 'w' => 7 * DAY,
                 _ => return parse_calendar(other, start),
             };
-            let n: i64 = other[..other.len() - 1].parse().ok()?;
-            (clock.now - n * unit, i64::MAX)
+            // Checked: the count is typed, and `dm:999999999999999d` must not overflow.
+            let n: i64 = other[..other.len() - 1].parse().ok().filter(|n| *n >= 0)?;
+            (clock.now.checked_sub(n.checked_mul(unit)?)?, i64::MAX)
         }
     };
     Some(span)
 }
 
-/// 2026, 2026-11, 2026-11-08 (`/` and `.` also accepted).
+/// 2026, 2026-11, 2026-11-08 (`/` and `.` also accepted). Years past 9999 and days a month
+/// doesn't have (`2026-02-30`) are not dates: the day math would overflow or roll into the next
+/// month.
 fn parse_calendar(s: &str, start: impl Fn(i64) -> i64) -> Option<(i64, i64)> {
+    const YEARS: std::ops::RangeInclusive<i64> = 1..=9999;
     let parts: Vec<i64> = s
         .split(['-', '/', '.'])
         .map(|p| p.parse().ok())
         .collect::<Option<_>>()?;
     match parts.as_slice() {
-        [y] if *y >= 1970 => Some((
+        [y] if (1970..=*YEARS.end()).contains(y) => Some((
             start(days_from_civil(*y, 1, 1)),
             start(days_from_civil(y + 1, 1, 1)),
         )),
-        [y, m] if (1..=12).contains(m) => {
+        [y, m] if YEARS.contains(y) && (1..=12).contains(m) => {
             let (ny, nm) = if *m == 12 { (y + 1, 1) } else { (*y, m + 1) };
             Some((
                 start(days_from_civil(*y, *m, 1)),
                 start(days_from_civil(ny, nm, 1)),
             ))
         }
-        [y, m, d] if (1..=12).contains(m) && (1..=31).contains(d) => {
+        [y, m, d] if YEARS.contains(y) && (1..=12).contains(m) && (1..=31).contains(d) => {
             let day = days_from_civil(*y, *m, *d);
-            Some((start(day), start(day + 1)))
+            (civil_from_days(day) == (*y, *m, *d)).then(|| (start(day), start(day + 1)))
         }
         _ => None,
     }
@@ -967,6 +971,40 @@ mod tests {
             Some((local(2026, 1, 1), local(2026, 4, 1)))
         );
         assert_eq!(dm("13/40"), None);
+    }
+
+    /// Typed numbers too big for the date math (999999999999999 days overflows) and days a month
+    /// doesn't have are not dates: they stay name text instead of overflowing or rolling into
+    /// the next month.
+    #[test]
+    fn out_of_range_dates_are_not_dates() {
+        let dm = |v: &str| Query::parse(&format!("dm:{v}"), tw()).modified;
+        assert_eq!(dm("999999999999999d"), None);
+        assert_eq!(dm("9223372036854775807w"), None);
+        assert_eq!(dm("-5d"), None);
+        assert_eq!(dm("0d"), Some((tw().now, i64::MAX)));
+        assert_eq!(dm("2026-02-30"), None);
+        assert_eq!(dm("2026-04-31"), None);
+        assert_eq!(
+            dm("2024-02-29"),
+            Some((local(2024, 2, 29), local(2024, 3, 1)))
+        );
+        assert_eq!(
+            dm("2026-02-28"),
+            Some((local(2026, 2, 28), local(2026, 3, 1)))
+        );
+        assert_eq!(dm("99999999999999999-1"), None);
+        assert_eq!(dm("99999999999999999-1-1"), None);
+        assert_eq!(dm("99999999999999999"), None);
+        assert_eq!(
+            dm("9999-12"),
+            Some((local(9999, 12, 1), local(10000, 1, 1)))
+        );
+        assert_eq!(dm(">999999999999999d"), None);
+        assert_eq!(
+            Query::parse("dm:999999999999999d", tw()).text,
+            "dm:999999999999999d"
+        );
     }
 
     #[test]
