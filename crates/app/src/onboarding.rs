@@ -331,6 +331,7 @@ fn sort_name(by: SortBy) -> Cow<'static, str> {
         SortBy::Extension => t!("col.extension"),
         SortBy::Attributes => t!("col.attributes"),
         SortBy::Dimensions => t!("col.dimensions"),
+        SortBy::Kind => t!("col.kind"),
     }
 }
 

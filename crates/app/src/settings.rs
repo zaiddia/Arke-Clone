@@ -637,6 +637,8 @@ pub(crate) enum SortBy {
     Extension,
     Attributes,
     Dimensions,
+    /// Category: folders, documents, pictures, videos, music, ...
+    Kind,
 }
 
 impl SortBy {
@@ -651,6 +653,7 @@ impl SortBy {
             Self::Extension => SortColumn::Extension,
             Self::Attributes => SortColumn::Attributes,
             Self::Dimensions => SortColumn::Dimensions,
+            Self::Kind => SortColumn::Kind,
         }
     }
 
@@ -665,6 +668,7 @@ impl SortBy {
             SortColumn::Extension => Self::Extension,
             SortColumn::Attributes => Self::Attributes,
             SortColumn::Dimensions => Self::Dimensions,
+            SortColumn::Kind => Self::Kind,
         }
     }
 }

@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use crate::entry::{Entry, EntryKind};
+use crate::filetype::{FileKind, file_kind};
 use crate::search::SearchHit;
 use crate::time::civil_from_days;
 
@@ -29,6 +30,9 @@ pub enum SortColumn {
     /// Pixel count (width times height) of pictures, which the caller reads from their headers
     /// ([`SortSpec::sorted_with_extras`]); anything else counts as 0.
     Dimensions,
+    /// Category ([`FileKind`]): folders, documents, pictures, videos, music, archives, ... in
+    /// [`kind_rank`]'s order, and by type within one, so JPEGs stay together among the pictures.
+    Kind,
 }
 
 impl SortColumn {
@@ -38,7 +42,7 @@ impl SortColumn {
     pub const fn starts_ascending(self) -> bool {
         matches!(
             self,
-            Self::Name | Self::Type | Self::Extension | Self::Attributes
+            Self::Name | Self::Type | Self::Extension | Self::Attributes | Self::Kind
         )
     }
 }
@@ -281,7 +285,9 @@ impl SortSpec {
     /// key counts; Shift+click keys never move folders.
     #[must_use]
     pub const fn folders_lead(&self) -> bool {
-        self.always_first || self.ascending || matches!(self.column, SortColumn::Type)
+        self.always_first
+            || self.ascending
+            || matches!(self.column, SortColumn::Type | SortColumn::Kind)
     }
 
     /// Full comparison: folders as a block first (unless mixed with files; last when descending
@@ -491,6 +497,35 @@ fn column_cmp(
         SortColumn::Created => a.created.cmp(&b.created),
         SortColumn::Attributes => a.attribute_letters().cmp(b.attribute_letters()),
         SortColumn::Dimensions => pixels_a.cmp(&pixels_b),
+        SortColumn::Kind => kind_rank(file_kind(a))
+            .cmp(&kind_rank(file_kind(b)))
+            .then_with(|| type_cmp(a, b, types)),
+    }
+}
+
+/// Where a category goes when sorting by [`SortColumn::Kind`]: folders, then what people open
+/// to read or edit (documents, PDFs, spreadsheets, slides, text), then media (pictures, videos,
+/// music), then what holds other files (archives, disk images), then what runs or builds things,
+/// and what is left.
+#[must_use]
+pub const fn kind_rank(kind: FileKind) -> u8 {
+    match kind {
+        FileKind::Folder => 0,
+        FileKind::Document => 1,
+        FileKind::Pdf => 2,
+        FileKind::Spreadsheet => 3,
+        FileKind::Presentation => 4,
+        FileKind::Text => 5,
+        FileKind::Image => 6,
+        FileKind::Video => 7,
+        FileKind::Audio => 8,
+        FileKind::Archive => 9,
+        FileKind::DiskImage => 10,
+        FileKind::Code => 11,
+        FileKind::Executable => 12,
+        FileKind::Shortcut => 13,
+        FileKind::Font => 14,
+        FileKind::Other => 15,
     }
 }
 
@@ -536,7 +571,8 @@ impl TypeKeys {
     /// needed). Takes one text per distinct extension.
     pub fn for_entries<'a>(spec: &SortSpec, entries: impl IntoIterator<Item = &'a Entry>) -> Self {
         let mut keys = HashMap::new();
-        if spec.uses(SortColumn::Type) {
+        // By category too: within one, the types are in order.
+        if spec.uses(SortColumn::Type) || spec.uses(SortColumn::Kind) {
             for e in entries {
                 let id = type_id(e);
                 if !keys.contains_key(id) {
@@ -844,6 +880,74 @@ mod tests {
         for w in sorted.windows(3) {
             assert_ne!(natural_cmp(&w[0], &w[2]), Ordering::Greater);
         }
+    }
+
+    /// By category: folders first, then documents before pictures before videos before music,
+    /// each category's types kept together (all JPEGs, then all PNGs), names in order within
+    /// one type; the reverse order turns the categories around but keeps folders on top, as by
+    /// Type.
+    #[test]
+    fn kind_groups_categories_then_types() {
+        let file = |name: &str| Entry::new(name, EntryKind::File, 1, None, 0);
+        let mut list = vec![
+            file("song.mp3"),
+            file("b.jpg"),
+            file("clip.mp4"),
+            file("notes.docx"),
+            file("a.png"),
+            Entry::new("Photos", EntryKind::Dir, 0, None, 0),
+            file("a.jpg"),
+            file("report.pdf"),
+            file("setup.exe"),
+            file("mystery.zzq"),
+        ];
+        let names = |list: &[Entry]| list.iter().map(|e| e.name.to_string()).collect::<Vec<_>>();
+        SortSpec::by(SortColumn::Kind, true, false).sort(&mut list);
+        let sorted = names(&list);
+        assert_eq!(sorted[0], "Photos");
+        let at = |name: &str| sorted.iter().position(|n| n == name).unwrap();
+        assert!(at("notes.docx") < at("report.pdf"));
+        assert!(at("report.pdf") < at("a.jpg"));
+        assert!(at("a.png") < at("clip.mp4") && at("b.jpg") < at("clip.mp4"));
+        assert!(at("clip.mp4") < at("song.mp3"));
+        assert!(at("song.mp3") < at("setup.exe"));
+        assert_eq!(sorted.last().map(String::as_str), Some("mystery.zzq"));
+        // The two JPEGs side by side, in name order.
+        assert_eq!(at("a.jpg") + 1, at("b.jpg"));
+
+        SortSpec::by(SortColumn::Kind, false, false).sort(&mut list);
+        let down = names(&list);
+        assert_eq!(down[0], "Photos", "folders lead by category either way");
+        let at = |name: &str| down.iter().position(|n| n == name).unwrap();
+        assert!(at("song.mp3") < at("notes.docx"));
+        assert!(SortColumn::Kind.starts_ascending());
+    }
+
+    /// Every category has its own place in the order.
+    #[test]
+    fn kind_ranks_are_distinct() {
+        let kinds = [
+            FileKind::Folder,
+            FileKind::Document,
+            FileKind::Pdf,
+            FileKind::Spreadsheet,
+            FileKind::Presentation,
+            FileKind::Text,
+            FileKind::Image,
+            FileKind::Video,
+            FileKind::Audio,
+            FileKind::Archive,
+            FileKind::DiskImage,
+            FileKind::Code,
+            FileKind::Executable,
+            FileKind::Shortcut,
+            FileKind::Font,
+            FileKind::Other,
+        ];
+        let mut ranks: Vec<u8> = kinds.iter().map(|&k| kind_rank(k)).collect();
+        ranks.sort_unstable();
+        ranks.dedup();
+        assert_eq!(ranks.len(), kinds.len());
     }
 
     /// #177, #435, #499: kept apart, folders lead an ascending sort and trail a descending one

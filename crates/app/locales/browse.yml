@@ -1553,6 +1553,160 @@ group.other:
   ru: "Другое"
   fr: "Autre"
   ko: "기타"
+group.kind_document:
+  en: Documents
+  zh-TW: 文件
+  zh-CN: 文档
+  de: Dokumente
+  es: Documentos
+  pt-BR: Documentos
+  ja: 文書
+  ru: "Документы"
+  fr: "Documents"
+  ko: "문서"
+group.kind_pdf:
+  en: PDF
+  zh-TW: PDF
+  zh-CN: PDF
+  de: PDF
+  es: PDF
+  pt-BR: PDF
+  ja: PDF
+  ru: "PDF"
+  fr: "PDF"
+  ko: "PDF"
+group.kind_spreadsheet:
+  en: Spreadsheets
+  zh-TW: 試算表
+  zh-CN: 电子表格
+  de: Tabellen
+  es: Hojas de cálculo
+  pt-BR: Planilhas
+  ja: スプレッドシート
+  ru: "Таблицы"
+  fr: "Feuilles de calcul"
+  ko: "스프레드시트"
+group.kind_presentation:
+  en: Presentations
+  zh-TW: 簡報
+  zh-CN: 演示文稿
+  de: Präsentationen
+  es: Presentaciones
+  pt-BR: Apresentações
+  ja: プレゼンテーション
+  ru: "Презентации"
+  fr: "Présentations"
+  ko: "프레젠테이션"
+group.kind_text:
+  en: Text
+  zh-TW: 文字
+  zh-CN: 文本
+  de: Text
+  es: Texto
+  pt-BR: Texto
+  ja: テキスト
+  ru: "Текст"
+  fr: "Texte"
+  ko: "텍스트"
+group.kind_image:
+  en: Pictures
+  zh-TW: 圖片
+  zh-CN: 图片
+  de: Bilder
+  es: Imágenes
+  pt-BR: Imagens
+  ja: 画像
+  ru: "Изображения"
+  fr: "Images"
+  ko: "사진"
+group.kind_video:
+  en: Videos
+  zh-TW: 影片
+  zh-CN: 视频
+  de: Videos
+  es: Videos
+  pt-BR: Vídeos
+  ja: ビデオ
+  ru: "Видео"
+  fr: "Vidéos"
+  ko: "동영상"
+group.kind_audio:
+  en: Music
+  zh-TW: 音樂
+  zh-CN: 音乐
+  de: Musik
+  es: Música
+  pt-BR: Música
+  ja: ミュージック
+  ru: "Музыка"
+  fr: "Musique"
+  ko: "음악"
+group.kind_archive:
+  en: Archives
+  zh-TW: 壓縮檔
+  zh-CN: 压缩文件
+  de: Archive
+  es: Archivos comprimidos
+  pt-BR: Arquivos compactados
+  ja: 圧縮ファイル
+  ru: "Архивы"
+  fr: "Archives"
+  ko: "압축 파일"
+group.kind_disk_image:
+  en: Disk images
+  zh-TW: 磁碟映像
+  zh-CN: 磁盘映像
+  de: Datenträgerabbilder
+  es: Imágenes de disco
+  pt-BR: Imagens de disco
+  ja: ディスク イメージ
+  ru: "Образы дисков"
+  fr: "Images disque"
+  ko: "디스크 이미지"
+group.kind_code:
+  en: Code
+  zh-TW: 程式碼
+  zh-CN: 代码
+  de: Code
+  es: Código
+  pt-BR: Código
+  ja: コード
+  ru: "Код"
+  fr: "Code"
+  ko: "코드"
+group.kind_executable:
+  en: Programs
+  zh-TW: 程式
+  zh-CN: 程序
+  de: Programme
+  es: Programas
+  pt-BR: Programas
+  ja: プログラム
+  ru: "Программы"
+  fr: "Programmes"
+  ko: "프로그램"
+group.kind_shortcut:
+  en: Shortcuts
+  zh-TW: 捷徑
+  zh-CN: 快捷方式
+  de: Verknüpfungen
+  es: Accesos directos
+  pt-BR: Atalhos
+  ja: ショートカット
+  ru: "Ярлыки"
+  fr: "Raccourcis"
+  ko: "바로 가기"
+group.kind_font:
+  en: Fonts
+  zh-TW: 字型
+  zh-CN: 字体
+  de: Schriftarten
+  es: Fuentes
+  pt-BR: Fontes
+  ja: フォント
+  ru: "Шрифты"
+  fr: "Polices"
+  ko: "글꼴"
 group.no_extension:
   en: No extension
   zh-TW: 沒有副檔名
@@ -1840,6 +1994,17 @@ col.dimensions:
   ru: "Размеры"
   fr: "Dimensions"
   ko: "치수"
+col.kind:
+  en: Category
+  zh-TW: 類別
+  zh-CN: 类别
+  de: Kategorie
+  es: Categoría
+  pt-BR: Categoria
+  ja: カテゴリ
+  ru: "Категория"
+  fr: "Catégorie"
+  ko: "범주"
 col.sort_hint:
   en: "Shift+click to also sort by this"
   zh-TW: "Shift+按一下：同時依此排序"

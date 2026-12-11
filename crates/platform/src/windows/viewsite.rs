@@ -51,7 +51,8 @@ const fn property(column: SortColumn) -> PROPERTYKEY {
         SortColumn::Created => PKEY_DateCreated,
         // Windows' neighbors query has no pixel count here: by size is the nearest order.
         SortColumn::Size | SortColumn::Dimensions => PKEY_Size,
-        SortColumn::Type | SortColumn::Extension => PKEY_ItemTypeText,
+        // By category the types are kept together: by type is the nearest order.
+        SortColumn::Type | SortColumn::Extension | SortColumn::Kind => PKEY_ItemTypeText,
         SortColumn::Attributes => PKEY_FileAttributes,
     }
 }
@@ -699,6 +700,8 @@ mod tests {
             SortColumn::Created,
             SortColumn::Extension,
             SortColumn::Attributes,
+            SortColumn::Dimensions,
+            SortColumn::Kind,
         ] {
             let p = property(column);
             assert_ne!(p.pid, 0, "{column:?}");

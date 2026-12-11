@@ -364,6 +364,30 @@ fn name_group(entry: &Entry) -> String {
     }
 }
 
+/// Category section: what [`SortColumn::Kind`] sorts by. Folders don't get here: they have the
+/// Type column's "folder" section.
+fn kind_group(entry: &Entry) -> String {
+    use arke_core::filetype::{FileKind, file_kind};
+    let key = match file_kind(entry) {
+        FileKind::Document => "group.kind_document",
+        FileKind::Pdf => "group.kind_pdf",
+        FileKind::Spreadsheet => "group.kind_spreadsheet",
+        FileKind::Presentation => "group.kind_presentation",
+        FileKind::Text => "group.kind_text",
+        FileKind::Image => "group.kind_image",
+        FileKind::Video => "group.kind_video",
+        FileKind::Audio => "group.kind_audio",
+        FileKind::Archive => "group.kind_archive",
+        FileKind::DiskImage => "group.kind_disk_image",
+        FileKind::Code => "group.kind_code",
+        FileKind::Executable => "group.kind_executable",
+        FileKind::Shortcut => "group.kind_shortcut",
+        FileKind::Font => "group.kind_font",
+        FileKind::Folder | FileKind::Other => "group.other",
+    };
+    t!(key).into_owned()
+}
+
 /// Section label for an entry. `folders_apart`: folders are kept apart from files and form their
 /// own section.
 fn group_of(entry: &Entry, column: SortColumn, folders_apart: bool, today: Today) -> String {
@@ -384,6 +408,7 @@ fn group_of(entry: &Entry, column: SortColumn, folders_apart: bool, today: Today
             "" => t!("group.no_extension").into_owned(),
             ext => ext.to_uppercase(),
         },
+        SortColumn::Kind => kind_group(entry),
         SortColumn::Attributes => match entry.attribute_letters() {
             "" => t!("group.no_attributes").into_owned(),
             letters => letters.to_owned(),
