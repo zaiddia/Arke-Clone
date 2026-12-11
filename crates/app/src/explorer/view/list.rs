@@ -399,10 +399,13 @@ impl Explorer {
                 }
                 // Single-click mode: resting on the item selects it (#46).
                 this.on_row_pointer_move(ix, event, window, cx);
+                // Resting on a file shows it in the peek.
+                this.peek_pointer_move(ix, event, window, cx);
             }))
-            .on_hover(cx.listener(move |this, hovered: &bool, _, _| {
+            .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
                 if !*hovered {
                     this.on_row_pointer_left(ix);
+                    this.peek_pointer_left(ix, cx);
                 }
             }))
             // Released on the item before the window-wide listener exists (a quick tap).

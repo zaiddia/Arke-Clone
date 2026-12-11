@@ -290,6 +290,17 @@ impl Render for Explorer {
             .ui_font()
             .text_size(theme::fs_14())
             .map(|d| Self::root_actions(d, cx))
+            // The peek is a glance: a key, a press or the wheel closes it before they do what
+            // they do, unless the pointer is on its card (a video's controls are there).
+            .capture_key_down(cx.listener(|this, _: &gpui::KeyDownEvent, _, cx| {
+                this.peek_interrupted(cx);
+            }))
+            .capture_any_mouse_down(cx.listener(|this, _: &MouseDownEvent, _, cx| {
+                this.peek_interrupted(cx);
+            }))
+            .on_scroll(cx.listener(|this, _: &gpui::ScrollEvent, _, cx| {
+                this.peek_interrupted(cx);
+            }))
             // Split view: clicking a side makes it active. A press anywhere but on the
             // preview's text drops what is selected of it, so Ctrl+C copies files again (#273).
             .on_any_mouse_down(cx.listener(|this, e: &MouseDownEvent, _, cx| {

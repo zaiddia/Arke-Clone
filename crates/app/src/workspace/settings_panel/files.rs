@@ -204,6 +204,14 @@ on_off_line!(
     swipe_nav
 );
 on_off_row!(
+    hover_preview,
+    Icon::Preview,
+    t!("settings.hover_preview"),
+    Some(t!("settings.hover_preview_desc")),
+    "hover-preview",
+    hover_preview
+);
+on_off_row!(
     preview_pane,
     Icon::Preview,
     t!("settings.preview"),

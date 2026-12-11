@@ -304,7 +304,11 @@ impl PreviewPane {
     /// Quick Look's image area: the stage between the title and bottom bars. Computed from the
     /// window rather than measured, so the first frame and the PDF render size already match.
     pub(super) fn look_area(&self) -> gpui::Size<Pixels> {
-        look_stage(self.props.screen.0)
+        if self.props.peek.is_some() {
+            super::quick_look::peek_stage(self.props.screen.0)
+        } else {
+            look_stage(self.props.screen.0)
+        }
     }
 
     /// Box a PDF page fits in on the stage (inside the room around it).
@@ -486,9 +490,41 @@ impl PreviewPane {
 
 #[cfg(test)]
 mod zoom_tests {
-    use super::super::quick_look::look_card;
+    use super::super::quick_look::{look_card, peek_card, peek_place, peek_stage};
     use super::*;
     use crate::theme;
+
+    /// The peek's card is small, inside the window, beside the pointer and never under it:
+    /// right of it where there's room, left of it near the right edge.
+    #[test]
+    fn peek_card_sits_beside_the_pointer() {
+        let px_ = theme::scaled_px;
+        let window = gpui::size(px_(1280.), px_(800.));
+        let card = peek_card(window);
+        assert!(card.width <= px_(480.) && card.height <= px_(380.));
+        assert!(card.width < look_card(window).width);
+        let stage = peek_stage(window);
+        assert_eq!(stage.width, card.width);
+        assert!(stage.height < card.height);
+        let inside = |at: Point<Pixels>| {
+            at.x >= px(0.)
+                && at.y >= px(0.)
+                && at.x + card.width <= window.width
+                && at.y + card.height <= window.height
+        };
+        let left_side = point(px_(200.), px_(300.));
+        let at = peek_place(window, left_side, card);
+        assert!(inside(at));
+        assert!(at.x > left_side.x, "right of the pointer");
+        let right_side = point(px_(1200.), px_(780.));
+        let at = peek_place(window, right_side, card);
+        assert!(inside(at));
+        assert!(at.x + card.width < right_side.x, "left of the pointer");
+        // A window smaller than the card's least: the card shrinks to fit.
+        let tiny = gpui::size(px_(200.), px_(150.));
+        let small = peek_card(tiny);
+        assert!(small.width <= tiny.width && small.height <= tiny.height);
+    }
 
     #[test]
     fn fit_and_clamp() {

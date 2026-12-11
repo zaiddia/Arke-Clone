@@ -69,7 +69,14 @@ impl PreviewPane {
                 .into_any_element(),
             );
         }
-        let size = look_card(viewport);
+        // The peek: a small card beside the file the pointer rests on, over the list as it is (no
+        // veil, no bottom bar, no edges to drag); the list keeps the keys and the wheel.
+        let peek = self.props.peek.filter(|_| leaving.is_none());
+        let size = if peek.is_some() {
+            peek_card(viewport)
+        } else {
+            look_card(viewport)
+        };
         // What the title bar says (type, size, pages...), read after the name.
         let meta = crate::a11y::active().then(|| self.look_meta(preview));
         // Moved to another item with the arrows: a screen reader reads the card's new name, but
@@ -91,7 +98,7 @@ impl PreviewPane {
             // a screen reader reads the card while it is open, and the item under the cursor
             // again once it closes (#795).
             .when(
-                leaving.is_none(),
+                leaving.is_none() && peek.is_none(),
                 gpui::StatefulInteractiveElement::a11y_focus_override,
             )
             .w(size.width)
@@ -109,9 +116,11 @@ impl PreviewPane {
             .on_click(|_, _, cx| cx.stop_propagation())
             .child(self.quick_look_header(preview, cx))
             .child(self.quick_look_middle(preview, window, cx))
-            .child(self.quick_look_footer(preview, size.width, cx))
-            // The edges are dragged to size the card (not while it fades out).
-            .when(leaving.is_none(), |d| {
+            .when(peek.is_none(), |d| {
+                d.child(self.quick_look_footer(preview, size.width, cx))
+            })
+            // The edges are dragged to size the card (not while it fades out, nor the peek's).
+            .when(leaving.is_none() && peek.is_none(), |d| {
                 [
                     LookEdge::Left,
                     LookEdge::Right,
@@ -138,6 +147,24 @@ impl PreviewPane {
                         crate::motion::slide_out(el, t, 0., 0.)
                     }),
                 ))
+                .with_priority(2)
+                .into_any_element(),
+            );
+        }
+        if let Some(anchor) = peek {
+            let card = card
+                // The pointer on the card keeps the peek open (a video's controls are there).
+                .occlude()
+                .on_hover(cx.listener(|_, hovered: &bool, _, cx| {
+                    cx.emit(PreviewEvent::PeekHover(*hovered));
+                }))
+                .on_scroll(|_, _, cx| cx.stop_propagation());
+            return Some(
+                deferred(
+                    anchored()
+                        .position(peek_place(viewport, anchor, size))
+                        .child(crate::motion::appear(card, "peek-card", 0., 0.)),
+                )
                 .with_priority(2)
                 .into_any_element(),
             );
@@ -1178,6 +1205,51 @@ pub(crate) fn look_card(viewport: gpui::Size<Pixels>) -> gpui::Size<Pixels> {
     look_card_sized(viewport, crate::prefs::look_size())
 }
 
+/// The peek's card for a window: small enough to sit beside the file without hiding the list,
+/// half the window at most on small ones.
+pub(crate) fn peek_card(viewport: gpui::Size<Pixels>) -> gpui::Size<Pixels> {
+    let side = |total: Pixels, most: f32, share: f32, least: f32| {
+        theme::scaled_px(most)
+            .min(total * share)
+            .max(theme::scaled_px(least).min(total))
+    };
+    gpui::size(
+        side(viewport.width, PEEK_W, 0.5, PEEK_MIN_W),
+        side(viewport.height, PEEK_H, 0.6, PEEK_MIN_H),
+    )
+}
+
+/// The peek's stage: the card under its title bar and the stage's hairlines (no bottom bar).
+pub(super) fn peek_stage(viewport: gpui::Size<Pixels>) -> gpui::Size<Pixels> {
+    let card = peek_card(viewport);
+    gpui::size(
+        card.width,
+        (card.height - theme::h_bar() - px(2.)).max(px(1.)),
+    )
+}
+
+/// Where the peek's card of `size` goes for the pointer at `anchor`: to the right of it, or to
+/// the left when there is no room, a little above it, and always inside the window.
+pub(crate) fn peek_place(
+    viewport: gpui::Size<Pixels>,
+    anchor: Point<Pixels>,
+    size: gpui::Size<Pixels>,
+) -> Point<Pixels> {
+    let gap = theme::scaled_px(PEEK_GAP);
+    let margin = theme::scaled_px(PEEK_MARGIN);
+    let right = anchor.x + gap;
+    let x = if right + size.width + margin <= viewport.width {
+        right
+    } else {
+        anchor.x - gap - size.width
+    };
+    let fit = |at: Pixels, len: Pixels, total: Pixels| at.min(total - len - margin).max(margin);
+    point(
+        fit(x, size.width, viewport.width),
+        fit(anchor.y - size.height * 0.25, size.height, viewport.height),
+    )
+}
+
 /// Smallest card the user can drag Quick Look to.
 fn look_min() -> gpui::Size<Pixels> {
     gpui::size(theme::scaled_px(360.), theme::scaled_px(240.))
@@ -1388,6 +1460,14 @@ pub(super) fn look_hints_min_w() -> gpui::Pixels {
 }
 /// Share of the window Quick Look takes (before the margin and size caps).
 pub(super) const LOOK_SHARE: f32 = 0.88;
+/// The peek's card at most (at 100% scale), and at least where the window has room.
+const PEEK_W: f32 = 480.;
+const PEEK_H: f32 = 380.;
+const PEEK_MIN_W: f32 = 260.;
+const PEEK_MIN_H: f32 = 200.;
+/// Between the pointer and the peek's card, and between the card and the window's edges.
+const PEEK_GAP: f32 = 18.;
+const PEEK_MARGIN: f32 = 8.;
 /// Room around a PDF page on the stage; below it the floating page control sits clear of the page.
 pub(super) fn pdf_pad() -> gpui::Pixels {
     theme::s_24()

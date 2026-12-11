@@ -1698,6 +1698,28 @@ settings.point_to_select:
   ru: "Выделять элемент при наведении указателя"
   fr: "Sélectionner un élément quand le pointeur reste dessus"
   ko: "포인터를 올린 항목 선택"
+settings.hover_preview:
+  en: Preview when the pointer rests on a file
+  zh-TW: 游標停留時預覽檔案
+  zh-CN: 指针停留时预览文件
+  de: Vorschau, wenn der Zeiger auf einer Datei ruht
+  es: Vista previa al dejar el puntero sobre un archivo
+  pt-BR: Visualizar ao deixar o ponteiro sobre um arquivo
+  ja: ポインターを置いたときにファイルをプレビュー
+  ru: "Предпросмотр при наведении указателя на файл"
+  fr: "Aperçu quand le pointeur reste sur un fichier"
+  ko: "포인터를 파일 위에 두면 미리 보기"
+settings.hover_preview_desc:
+  en: Pictures, PDFs and documents in a small card; videos and music play with sound
+  zh-TW: 以小卡片顯示圖片、PDF 與文件；影片與音樂會播放並有聲音
+  zh-CN: 以小卡片显示图片、PDF 和文档；视频和音乐会带声音播放
+  de: Bilder, PDFs und Dokumente in einer kleinen Karte; Videos und Musik laufen mit Ton
+  es: Imágenes, PDF y documentos en una tarjeta pequeña; los videos y la música se reproducen con sonido
+  pt-BR: Imagens, PDFs e documentos em um pequeno cartão; vídeos e músicas tocam com som
+  ja: 画像、PDF、ドキュメントを小さなカードで表示し、ビデオと音楽は音声付きで再生
+  ru: "Изображения, PDF и документы в небольшой карточке; видео и музыка воспроизводятся со звуком"
+  fr: "Images, PDF et documents dans une petite carte ; vidéos et musique lues avec le son"
+  ko: "사진, PDF, 문서를 작은 카드로 표시하고 동영상과 음악은 소리와 함께 재생"
 settings.preview:
   en: Preview pane
   zh-TW: 預覽窗格

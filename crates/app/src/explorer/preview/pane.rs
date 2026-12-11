@@ -45,6 +45,10 @@ pub(crate) struct PreviewProps {
     pub(crate) look_open: bool,
     /// Quick Look was dismissed and fades out: the animation id of its ghost.
     pub(crate) look_leaving: Option<gpui::ElementId>,
+    /// Quick Look is the peek (the pointer rests on a file, `preview.rs`): a small card beside
+    /// this point (window coordinates) instead of the large one over the dimmed window. With it,
+    /// `look_open` is set too, so the peek reads, plays and draws as Quick Look does.
+    pub(crate) peek: Option<gpui::Point<Pixels>>,
     /// The window's size and scale factor.
     pub(crate) screen: (gpui::Size<Pixels>, f32),
     /// Width of the side preview drawn into: the pane's own, or a split tab's shared one.
@@ -83,6 +87,9 @@ pub(crate) enum PreviewEvent {
     Step { forward: bool },
     /// Quick Look's Close, or a click on the veil around it.
     CloseLook,
+    /// The pointer went onto the peek's card (`true`) or left it: the peek stays while the
+    /// pointer is on its file or on the card (to use a video's controls), and closes after.
+    PeekHover(bool),
     /// A press on the boundary under the preview's frame, which goes no further: what a press
     /// anywhere in the preview does (it leaves the path and filter boxes, and in split view the
     /// side becomes the active one).

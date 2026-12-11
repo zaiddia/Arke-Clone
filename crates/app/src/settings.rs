@@ -1056,6 +1056,9 @@ pub(crate) struct Settings {
     /// Windows' "Single-click to open an item (point to select)" (#46). Off: it only highlights,
     /// as File Explorer on Windows 11 does.
     pub(crate) point_to_select: bool,
+    /// Resting the pointer on a file shows it in a small card beside it: pictures, PDFs and
+    /// documents, and videos and music playing (`explorer/preview.rs`, the peek).
+    pub(crate) hover_preview: bool,
     /// Selection checkboxes to the left of items.
     pub(crate) show_checkboxes: bool,
     /// The item count and the selection's summary in a thin status row under the list (#528).
@@ -1290,6 +1293,7 @@ impl Default for Settings {
             show_protected: false,
             single_click: false,
             point_to_select: true,
+            hover_preview: true,
             full_dates: false,
             show_modified: true,
             show_created: false,

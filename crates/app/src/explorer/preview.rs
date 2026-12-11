@@ -383,6 +383,29 @@ pub(crate) struct QuickLook {
     pub(crate) closing: Option<crate::motion::Leaving<()>>,
 }
 
+/// How long the pointer rests on a file before the peek shows it.
+const PEEK_DELAY: Duration = Duration::from_millis(600);
+/// How long the peek waits, once the pointer left its file, for the pointer to reach the card
+/// (where a video's controls are) before it closes.
+const PEEK_GRACE: Duration = Duration::from_millis(250);
+
+/// The peek: the pointer rested on a file, which shows in a small card beside it (Quick Look's
+/// card, small and without the veil: pictures, PDFs and documents, videos and music playing with
+/// sound). Opens after [`PEEK_DELAY`] of rest, follows the pointer to another file, and closes
+/// when the pointer leaves the file and the card, on a key, a press, or a scroll of the list.
+#[derive(Default)]
+pub(crate) struct Peek {
+    /// The file the pointer rests on, waiting for [`PEEK_DELAY`]: its index and name, and where
+    /// the pointer is.
+    pending: Option<(usize, Arc<str>, gpui::Point<Pixels>, gpui::Task<()>)>,
+    /// The file shown, by name, and where the pointer was when it opened.
+    pub(crate) open: Option<(Arc<str>, gpui::Point<Pixels>)>,
+    /// The pointer is on the card.
+    on_card: bool,
+    /// The pointer left the file: closes after [`PEEK_GRACE`] unless it reaches the card.
+    closing: Option<gpui::Task<()>>,
+}
+
 /// How long the selection rests before the external preview program is told about it, so that
 /// arrowing through a folder sends one message, not one per item.
 const EXTERNAL_SWITCH_DELAY: Duration = Duration::from_millis(120);
@@ -413,6 +436,25 @@ impl ExternalLook {
     }
 }
 
+/// Files the peek shows: what it has a picture, a page, text or a player for. Folders, archives,
+/// programs and unknown types would only show their icon, which the list shows already.
+fn peekable(entry: &Entry) -> bool {
+    use arke_core::filetype::{FileKind, file_kind};
+    !entry.is_dir_like()
+        && matches!(
+            file_kind(entry),
+            FileKind::Image
+                | FileKind::Video
+                | FileKind::Audio
+                | FileKind::Pdf
+                | FileKind::Document
+                | FileKind::Spreadsheet
+                | FileKind::Presentation
+                | FileKind::Text
+                | FileKind::Code
+        )
+}
+
 /// The preview pane's left edge, which the pane drags (in the column view it is the current
 /// folder column's divider; in a split tab, the shared preview's edge).
 #[derive(Default)]
@@ -430,7 +472,20 @@ impl Explorer {
     /// would contradict the status line. Quick Look follows the cursor regardless, since Space on
     /// the cursor item asks for it explicitly.
     fn preview_target(&self) -> Option<(PathBuf, Entry)> {
+        if !self.quick_look.open
+            && let Some((name, _)) = &self.peek.open
+        {
+            return self.peek_target(name);
+        }
         self.item_target(self.quick_look.open)
+    }
+
+    /// The file the peek shows, while the list still has it.
+    fn peek_target(&self, name: &str) -> Option<(PathBuf, Entry)> {
+        let model = self.model.as_ref()?;
+        let view = self.view()?;
+        let entry = view.iter().find(|e| &*e.name == name)?;
+        Some((model.path.join(&*entry.name), entry.clone()))
     }
 
     /// [`preview_target`](Self::preview_target); `follow_cursor` takes the cursor item even when
@@ -463,7 +518,13 @@ impl Explorer {
     /// What the preview draws from this pane's state.
     fn preview_props(&self) -> PreviewProps {
         PreviewProps {
-            look_open: self.quick_look.open,
+            look_open: self.quick_look.open || self.peek.open.is_some(),
+            peek: self
+                .peek
+                .open
+                .as_ref()
+                .filter(|_| !self.quick_look.open)
+                .map(|(_, at)| *at),
             look_leaving: self
                 .quick_look
                 .closing
@@ -490,10 +551,20 @@ impl Explorer {
     pub(super) fn sync_preview(&mut self, cx: &mut Context<Self>) {
         self.push_preview_props(cx);
         self.follow_external_preview(cx);
-        if !(self.quick_look.open || self.preview_shown() || self.hosts_shared_preview()) {
+        if !(self.quick_look.open
+            || self.peek.open.is_some()
+            || self.preview_shown()
+            || self.hosts_shared_preview())
+        {
             return;
         }
         let Some((path, entry)) = self.preview_target() else {
+            if self.peek.open.is_some() && !self.quick_look.open {
+                // The peeked file went away (another folder, deleted): the peek closes and the
+                // preview goes back to the selection on the next render.
+                self.close_peek(cx);
+                return;
+            }
             // Quick Look with nothing to show draws nothing, but left switched on it would pop up
             // again on the next plain click (which moves the cursor). Close it for real.
             self.close_quick_look(cx);
@@ -518,6 +589,7 @@ impl Explorer {
                 close_look,
             } => {
                 if *close_look {
+                    self.close_peek(cx);
                     self.close_quick_look(cx);
                 }
                 if *is_dir {
@@ -544,7 +616,11 @@ impl Explorer {
                 );
             }
             PreviewEvent::Step { forward } => self.look_step(*forward, cx),
-            PreviewEvent::CloseLook => self.close_quick_look(cx),
+            PreviewEvent::CloseLook => {
+                self.close_peek(cx);
+                self.close_quick_look(cx);
+            }
+            PreviewEvent::PeekHover(on) => self.peek_card_hover(*on, cx),
             PreviewEvent::Pressed => self.pressed_preview(window, cx),
             PreviewEvent::SplitMoved => Self::save_preview_split(cx),
             PreviewEvent::TextMenu { position } => {
@@ -789,6 +865,8 @@ impl Explorer {
     /// Space: toggle Quick Look. Closing fades the card out; the item (and zoom) stay until the
     /// fade is over so the ghost doesn't change under it.
     pub(super) fn toggle_quick_look(&mut self, cx: &mut Context<Self>) {
+        // Space over a peek: Quick Look opens on the cursor item, as always.
+        self.close_peek(cx);
         self.quick_look.open = !self.quick_look.open;
         if self.quick_look.open {
             self.quick_look.closing = None;
@@ -819,6 +897,147 @@ impl Explorer {
     fn after_quick_look(&mut self, cx: &mut Context<Self>) {
         let keep = self.display.preview_pane;
         self.preview.update(cx, |p, cx| p.after_look(keep, cx));
+    }
+
+    /// The pointer moved over item `ix`: a file the peek can show waits [`PEEK_DELAY`] (unless it
+    /// is the one waiting or shown already); anything else, or a pointer that isn't resting (a
+    /// button held, a modifier, a drag, a finger or pen), closes what was pending or shown.
+    pub(super) fn peek_pointer_move(
+        &mut self,
+        ix: usize,
+        event: &gpui::MouseMoveEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let m = event.modifiers;
+        let resting = crate::prefs::hover_preview()
+            && event.pressed_button.is_none()
+            && !(m.control || m.shift || m.alt || m.platform)
+            && !self.quick_look.open
+            && !self.search.mode
+            && self.renaming.is_none()
+            && self.marquee.is_none()
+            && self.context_menu.open.is_none()
+            && !cx.has_active_drag()
+            && window.is_window_active()
+            && !crate::platform::sys::pointer_is_touch_or_pen();
+        let view = self.view();
+        let name = view
+            .as_ref()
+            .and_then(|v| v.get(ix))
+            .filter(|e| peekable(e))
+            .map(|e| Arc::clone(&e.name));
+        let Some(name) = name.filter(|_| resting) else {
+            self.peek.pending = None;
+            if self.peek.open.is_some() {
+                self.close_peek(cx);
+            }
+            return;
+        };
+        // Back on the file shown (from the card, or moving within its row): it stays.
+        if self.peek.open.as_ref().is_some_and(|(n, _)| *n == name) {
+            self.peek.closing = None;
+            return;
+        }
+        if self
+            .peek
+            .pending
+            .as_ref()
+            .is_some_and(|(p, n, _, _)| *p == ix && *n == name)
+        {
+            return;
+        }
+        // Another file: the one shown closes at once, this one waits its turn.
+        if self.peek.open.is_some() {
+            self.close_peek(cx);
+        }
+        let at = event.position;
+        let task = cx.spawn_in(window, {
+            let name = Arc::clone(&name);
+            async move |this, cx| {
+                cx.background_executor().timer(PEEK_DELAY).await;
+                let _ = this.update(cx, |this, cx| {
+                    this.peek.pending = None;
+                    this.open_peek(name, at, cx);
+                });
+            }
+        });
+        self.peek.pending = Some((ix, name, at, task));
+    }
+
+    /// The pointer left item `ix`: what waited for it is off, and the peek on it closes unless
+    /// the pointer reaches the card within [`PEEK_GRACE`].
+    pub(super) fn peek_pointer_left(&mut self, ix: usize, cx: &mut Context<Self>) {
+        if self
+            .peek
+            .pending
+            .as_ref()
+            .is_some_and(|(p, _, _, _)| *p == ix)
+        {
+            self.peek.pending = None;
+        }
+        if self.peek.open.is_none() || self.peek.on_card {
+            return;
+        }
+        self.peek.closing = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(PEEK_GRACE).await;
+            let _ = this.update(cx, |this, cx| {
+                this.peek.closing = None;
+                if !this.peek.on_card {
+                    this.close_peek(cx);
+                }
+            });
+        }));
+    }
+
+    /// A key, a press or the wheel: the peek closes, unless the pointer is on its card.
+    pub(super) fn peek_interrupted(&mut self, cx: &mut Context<Self>) {
+        if !self.peek.on_card {
+            self.close_peek(cx);
+        }
+    }
+
+    /// The pointer went onto the peek's card or left it.
+    fn peek_card_hover(&mut self, on: bool, cx: &mut Context<Self>) {
+        self.peek.on_card = on;
+        if on {
+            self.peek.closing = None;
+        } else {
+            self.close_peek(cx);
+        }
+    }
+
+    /// The pointer rested on `name` long enough: the peek shows it, if nothing changed meanwhile.
+    fn open_peek(&mut self, name: Arc<str>, at: gpui::Point<Pixels>, cx: &mut Context<Self>) {
+        if !crate::prefs::hover_preview()
+            || self.quick_look.open
+            || self.renaming.is_some()
+            || self.context_menu.open.is_some()
+            || self.peek_target(&name).is_none()
+        {
+            return;
+        }
+        self.peek.open = Some((name, at));
+        self.peek.on_card = false;
+        self.peek.closing = None;
+        self.push_preview_props(cx);
+        cx.notify();
+    }
+
+    /// Closes the peek and drops what waited for it: the preview goes back to the selection (or
+    /// to nothing), and a video or song it played stops.
+    pub(super) fn close_peek(&mut self, cx: &mut Context<Self>) {
+        self.peek.pending = None;
+        self.peek.closing = None;
+        self.peek.on_card = false;
+        if self.peek.open.take().is_none() {
+            return;
+        }
+        self.push_preview_props(cx);
+        if !self.quick_look.open {
+            self.after_quick_look(cx);
+        }
+        cx.notify();
     }
 
     /// Closes Quick Look if it's open (navigation, window deactivation, nothing left to show).
