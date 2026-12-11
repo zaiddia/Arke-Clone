@@ -387,7 +387,7 @@ pub(crate) struct QuickLook {
 const PEEK_DELAY: Duration = Duration::from_millis(600);
 /// How long the peek waits, once the pointer left its file, for the pointer to reach the card
 /// (where a video's controls are) before it closes.
-const PEEK_GRACE: Duration = Duration::from_millis(250);
+const PEEK_GRACE: Duration = Duration::from_millis(400);
 
 /// The peek: the pointer rested on a file, which shows in a small card beside it (Quick Look's
 /// card, small and without the veil: pictures, PDFs and documents, videos and music playing with
@@ -933,11 +933,16 @@ impl Explorer {
             .and_then(|v| v.get(ix))
             .filter(|e| peekable(e))
             .map(|e| Arc::clone(&e.name));
-        let Some(name) = name.filter(|_| resting) else {
+        if !resting {
+            // A button, a modifier or a drag: the pointer is doing something else.
+            self.close_peek(cx);
+            return;
+        }
+        let Some(name) = name else {
+            // A folder or a file with nothing to show: the peek goes unless the pointer is only
+            // passing on its way to the card.
             self.peek.pending = None;
-            if self.peek.open.is_some() {
-                self.close_peek(cx);
-            }
+            self.close_peek_soon(cx);
             return;
         };
         // Back on the file shown (from the card, or moving within its row): it stays.
@@ -953,10 +958,10 @@ impl Explorer {
         {
             return;
         }
-        // Another file: the one shown closes at once, this one waits its turn.
-        if self.peek.open.is_some() {
-            self.close_peek(cx);
-        }
+        // Another file: it waits its turn, and the one shown stays meanwhile, so that crossing
+        // other files on the way to the card (tiles in Icons) doesn't close it. Resting here
+        // replaces it.
+        self.peek.closing = None;
         let at = event.position;
         let task = cx.spawn_in(window, {
             let name = Arc::clone(&name);
@@ -981,7 +986,13 @@ impl Explorer {
         if self.peek.pending.as_ref().is_some_and(|wait| wait.ix == ix) {
             self.peek.pending = None;
         }
-        if self.peek.open.is_none() || self.peek.on_card {
+        self.close_peek_soon(cx);
+    }
+
+    /// The peek closes after [`PEEK_GRACE`] unless the pointer reaches its card or rests on a
+    /// file meanwhile (already counting down: left as it is).
+    fn close_peek_soon(&mut self, cx: &mut Context<Self>) {
+        if self.peek.open.is_none() || self.peek.on_card || self.peek.closing.is_some() {
             return;
         }
         self.peek.closing = Some(cx.spawn(async move |this, cx| {
@@ -1006,7 +1017,9 @@ impl Explorer {
     fn peek_card_hover(&mut self, on: bool, cx: &mut Context<Self>) {
         self.peek.on_card = on;
         if on {
+            // On the card: nothing crossed on the way replaces or closes it.
             self.peek.closing = None;
+            self.peek.pending = None;
         } else {
             self.close_peek(cx);
         }
@@ -1022,6 +1035,7 @@ impl Explorer {
         {
             return;
         }
+        // Replacing the file shown: the video or song it played stops, the new one starts.
         self.peek.open = Some((name, at));
         self.peek.on_card = false;
         self.peek.closing = None;
