@@ -1,0 +1,45 @@
+# Builds this copy's x64 installer and portable exe and keeps them as a workflow artifact (no
+# release is published). They are built with no releases repo, so they never offer the original
+# project's updates, which would replace this copy's changes.
+name: installer
+
+on:
+  push:
+    branches: [main, feat/glass-category-hover-preview]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        with:
+          tool: cargo-about
+      # The installer (installer/arke.iss) needs Inno Setup 6.7.4 or later (#406).
+      - name: install Inno Setup
+        uses: ./.github/actions/install-inno-setup # zizmor: ignore[self-repository] actionlint does not accept $/ yet; the checkout above is this commit
+      - name: build
+        shell: bash
+        env:
+          ARKE_REQUIRE_SETUP: "1"
+        run: |
+          # No releases repo: the exe doesn't check for updates.
+          sed -i 's/^repo *=.*/repo = ""/' release.toml
+          cargo xtask build nightly --arch x64
+          ls -l dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: arke-installer-x64
+          path: |
+            dist/*.exe
+            dist/*.sha256
+          if-no-files-found: error
+          retention-days: 30
