@@ -1,6 +1,7 @@
-# Builds this copy's x64 installer and portable exe and keeps them as a workflow artifact (no
-# release is published). They are built with no releases repo, so they never offer the original
-# project's updates, which would replace this copy's changes.
+# Builds this copy's x64 installer and portable exe and keeps them as a workflow artifact; on
+# main, also publishes them as a GitHub release of this repository. They are built with no
+# releases repo, so they never offer the original project's updates, which would replace this
+# copy's changes.
 name: installer
 
 on:
@@ -43,3 +44,42 @@ jobs:
             dist/*.sha256
           if-no-files-found: error
           retention-days: 30
+
+  # A push to main: the installer and portable exe as a release of this repository. Its tag is
+  # not v*: those start the original project's release workflow.
+  publish:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: arke-installer-x64
+          path: dist
+      - name: publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          setup=$(ls dist/arke-*-setup.exe)
+          version=$(basename "$setup" -setup.exe)
+          version=${version#arke-}
+          tag="clone-$version-${GITHUB_SHA::7}"
+          {
+            echo "Arke con las mejoras de este repositorio (vidrio en toda la ventana, ordenar por"
+            echo "categoría, vista previa al pasar el cursor), commit ${GITHUB_SHA::7}."
+            echo
+            echo "- **arke-$version-setup.exe**: instalador (Windows 10/11, x64)."
+            echo "- **arke-$version.exe**: versión portátil, sin instalar."
+            echo
+            echo "No busca actualizaciones del proyecto original. Sin firma de código: SmartScreen"
+            echo "puede avisar la primera vez. Cada archivo tiene su .sha256."
+          } > notes.md
+          gh release create "$tag" dist/*.exe dist/*.sha256 \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Arke mejorado $version" \
+            --notes-file notes.md \
+            --latest
