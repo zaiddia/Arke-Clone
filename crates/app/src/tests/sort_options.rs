@@ -187,6 +187,7 @@ fn the_background_menu_sorts_the_list(cx: &mut TestAppContext) {
                 t!("col.name").into_owned(),
                 t!("col.modified").into_owned(),
                 t!("col.type").into_owned(),
+                t!("col.kind").into_owned(),
                 t!("col.size").into_owned(),
                 t!("col.created").into_owned(),
                 t!("col.extension").into_owned(),
