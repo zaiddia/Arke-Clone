@@ -521,8 +521,9 @@ impl PreviewPane {
             .top_0()
             .left_0()
             .right_0()
-            // The card's corners don't clip what is drawn over them: the strip has its own.
-            .rounded_t(theme::r_16())
+            // The card's corners don't clip what is drawn over them: the strip has its own (its
+            // lower ones fall where it has faded out).
+            .rounded(theme::r_16())
             .pl(theme::s_12())
             .pr(theme::s_8())
             .pt(theme::s_8())
