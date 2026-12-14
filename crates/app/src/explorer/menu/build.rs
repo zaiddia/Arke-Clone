@@ -768,7 +768,11 @@ impl Explorer {
             ));
             // The other pictures (or folders, or PDFs...) here too, as in Directory Opus.
             if single {
-                entries.push(item(t!("menu.select_same_type"), None, C::SelectSameType));
+                entries.push(item(
+                    lab("same_type", t!("menu.select_same_type")),
+                    None,
+                    C::SelectSameType,
+                ));
             }
         }
         // Split view: Alt+C / Alt+M are hard to find from the keyboard alone.

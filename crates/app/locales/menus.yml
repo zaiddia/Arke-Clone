@@ -1625,6 +1625,17 @@ access.move_new:
   ru: "П"
   fr: "D"
   ko: "F"
+access.same_type:
+  en: "Y"
+  zh-TW: "Y"
+  zh-CN: "Y"
+  de: "Y"
+  es: "-"
+  pt-BR: "-"
+  ja: "Y"
+  ru: "Ы"
+  fr: "Y"
+  ko: "Y"
 access.new_window:
   en: "E"
   zh-TW: "E"

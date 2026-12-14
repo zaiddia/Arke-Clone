@@ -226,7 +226,9 @@ mod access_tests {
 
     /// No key for these: every letter of their words was taken by something they share a menu
     /// with.
-    const NO_KEY: [(&str, &str); 6] = [
+    const NO_KEY: [(&str, &str); 8] = [
+        ("es", "same_type"),
+        ("pt-BR", "same_type"),
         ("es", "copy_rel"),
         ("es", "link"),
         ("es", "keep"),
@@ -243,19 +245,22 @@ mod access_tests {
     const MENUS: &[(&str, &str)] = &[
         (
             "folder",
-            "open open_tab new search_folder fav_add terminal compress move_new new_window shelf \
+            "open open_tab new search_folder fav_add terminal compress move_new same_type \
+         new_window shelf \
          copy_path reveal props more new_folder cut copy rename delete copy_rel link keep \
          free",
         ),
         (
             "folder_rm",
-            "open open_tab new search_folder fav_remove terminal compress move_new new_window \
+            "open open_tab new search_folder fav_remove terminal compress move_new same_type \
+         new_window \
          shelf copy_path reveal props more new_folder cut copy rename delete copy_rel link \
          keep free",
         ),
         (
             "file_archive",
-            "open compress move_new choose_app shelf copy_path reveal props more cut copy rename \
+            "open compress move_new same_type choose_app shelf copy_path reveal props more cut \
+         copy rename \
          delete extract_to extract_here copy_rel link keep free",
         ),
         (
@@ -265,17 +270,20 @@ mod access_tests {
         ),
         (
             "file_image",
-            "open compress move_new choose_app shelf copy_path reveal props more cut copy rename \
+            "open compress move_new same_type choose_app shelf copy_path reveal props more cut \
+         copy rename \
          delete set_bg copy_rel link keep free",
         ),
         (
             "file_json",
-            "open compress move_new choose_app shelf copy_path reveal props more cut copy rename \
+            "open compress move_new same_type choose_app shelf copy_path reveal props more cut \
+         copy rename \
          delete import copy_rel link keep free",
         ),
         (
             "file_lnk",
-            "open compress move_new choose_app shelf copy_path reveal props more cut copy rename \
+            "open compress move_new same_type choose_app shelf copy_path reveal props more cut \
+         copy rename \
          delete file_location copy_rel link keep free",
         ),
         (
@@ -355,6 +363,7 @@ mod access_tests {
          terminal=menu.open_terminal extract_to=menu.extract_to extract_each=menu.extract_each \
          extract_here=menu.extract_here set_bg=menu.set_background \
          import=menu.import_settings compress=menu.compress move_new=menu.move_to_new_folder \
+         same_type=menu.select_same_type \
          new_window=menu.open_new_window link=menu.go_to_link_target \
          file_location=menu.open_file_location choose_app=menu.open_with_menu \
          choose_other=menu.choose_another_app \
