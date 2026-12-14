@@ -59,7 +59,9 @@ $g.FillEllipse((New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(255, 25
 $hills = [Drawing.Point[]]@((New-Object Drawing.Point 0, 760), (New-Object Drawing.Point 420, 560), (New-Object Drawing.Point 820, 720), (New-Object Drawing.Point 1250, 520), (New-Object Drawing.Point 1600, 700), (New-Object Drawing.Point 1600, 1000), (New-Object Drawing.Point 0, 1000))
 $g.FillPolygon((New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(255, 30, 70, 60))), $hills)
 $g.Dispose(); $bmp.Save("$demo\atardecer.png"); $bmp.Dispose()
-Set-Content -Encoding UTF8 "$demo\notas.txt" ("Lista de tareas`r`n`r`n- Revisar el documento`r`n- Enviar las fotos`r`n- Preparar la presentación`r`n" * 3)
+# Accents from their code points: Windows PowerShell reads this file as ANSI.
+$o = [char]0x00F3
+Set-Content -Encoding UTF8 "$demo\notas.txt" ("Lista de tareas`r`n`r`n- Revisar el documento`r`n- Enviar las fotos`r`n- Preparar la presentaci${o}n`r`n" * 3)
 Set-Content -Encoding UTF8 "$demo\leeme.md" "# Proyecto`r`n`r`nUn **ejemplo** de Markdown con una lista:`r`n`r`n1. Primero`r`n2. Segundo`r`n"
 
 # A profile of its own: Spanish, Acrylic, the file list as glass.

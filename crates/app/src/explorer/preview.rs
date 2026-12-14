@@ -992,14 +992,19 @@ impl Explorer {
     /// The peek closes after [`PEEK_GRACE`] unless the pointer reaches its card or rests on a
     /// file meanwhile (already counting down: left as it is).
     fn close_peek_soon(&mut self, cx: &mut Context<Self>) {
-        if self.peek.open.is_none() || self.peek.on_card || self.peek.closing.is_some() {
+        // Another file waiting its turn replaces the one shown: no gap with no card between them.
+        if self.peek.open.is_none()
+            || self.peek.on_card
+            || self.peek.closing.is_some()
+            || self.peek.pending.is_some()
+        {
             return;
         }
         self.peek.closing = Some(cx.spawn(async move |this, cx| {
             cx.background_executor().timer(PEEK_GRACE).await;
             let _ = this.update(cx, |this, cx| {
                 this.peek.closing = None;
-                if !this.peek.on_card {
+                if !this.peek.on_card && this.peek.pending.is_none() {
                     this.close_peek(cx);
                 }
             });

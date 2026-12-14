@@ -305,7 +305,12 @@ impl PreviewPane {
     /// window rather than measured, so the first frame and the PDF render size already match.
     pub(super) fn look_area(&self) -> gpui::Size<Pixels> {
         if self.props.peek.is_some() {
-            super::quick_look::peek_stage(self.props.screen.0, self.peek_bare())
+            if self.peek_bare() {
+                // A picture or a video fills the card.
+                self.peek_size(self.props.screen.0)
+            } else {
+                super::quick_look::peek_stage(self.props.screen.0, false)
+            }
         } else {
             look_stage(self.props.screen.0)
         }
@@ -490,7 +495,9 @@ impl PreviewPane {
 
 #[cfg(test)]
 mod zoom_tests {
-    use super::super::quick_look::{look_card, peek_card, peek_place, peek_stage};
+    use super::super::quick_look::{
+        look_card, peek_card, peek_card_shaped, peek_place, peek_stage,
+    };
     use super::*;
     use crate::theme;
 
@@ -508,6 +515,17 @@ mod zoom_tests {
         assert!(stage.height < card.height);
         // A picture or a video fills the card.
         assert_eq!(peek_stage(window, true), card);
+        // A picture's card takes its shape: 16:10 fills the width, a portrait the height.
+        let wide = peek_card_shaped(window, Some((1600, 1000)));
+        assert_eq!(wide.width, card.width);
+        assert!((wide.width / wide.height - 1.6).abs() < 0.01);
+        let tall = peek_card_shaped(window, Some((1000, 1600)));
+        assert_eq!(tall.height, card.height);
+        assert!(tall.width < card.width);
+        // A long panorama keeps a card high enough for its caption.
+        let pano = peek_card_shaped(window, Some((8000, 500)));
+        assert!(pano.height >= px_(140.).min(card.height));
+        assert_eq!(peek_card_shaped(window, None), card);
         let inside = |at: Point<Pixels>| {
             at.x >= px(0.)
                 && at.y >= px(0.)

@@ -73,7 +73,7 @@ impl PreviewPane {
         // veil, no bottom bar, no edges to drag); the list keeps the keys and the wheel.
         let peek = self.props.peek.filter(|_| leaving.is_none());
         let size = if peek.is_some() {
-            peek_card(viewport)
+            self.peek_size(viewport)
         } else {
             look_card(viewport)
         };
@@ -487,6 +487,18 @@ impl PreviewPane {
     /// Quick Look title bar: kind icon, name over a details line (type, size, modified...), then
     /// Open, Open with, Show in folder (search results) and Close. A name too long for the bar
     /// shows whole on hover.
+    /// The peek's card for the file shown: a picture's own shape, so it fills the card without
+    /// bars, else the usual card.
+    pub(super) fn peek_size(&self, viewport: gpui::Size<Pixels>) -> gpui::Size<Pixels> {
+        let shape = match self.preview.as_ref().map(|p| &p.body) {
+            Some(PreviewBody::Image { width, height, .. }) if self.peek_bare() => {
+                Some((*width, *height))
+            }
+            _ => None,
+        };
+        peek_card_shaped(viewport, shape)
+    }
+
     /// Whether the peek shows its file edge to edge: a picture or a video, which read best
     /// without a bar, their name over them. Documents, PDFs and text keep the title bar.
     pub(super) fn peek_bare(&self) -> bool {
@@ -509,6 +521,8 @@ impl PreviewPane {
             .top_0()
             .left_0()
             .right_0()
+            // The card's corners don't clip what is drawn over them: the strip has its own.
+            .rounded_t(theme::r_16())
             .pl(theme::s_12())
             .pr(theme::s_8())
             .pt(theme::s_8())
@@ -1219,6 +1233,8 @@ impl PreviewPane {
                 .top(fit.origin.y)
                 .w(fit.size.width)
                 .h(fit.size.height)
+                // In the peek the picture is the card: its corners are the card's.
+                .when(self.props.peek.is_some(), |i| i.rounded(theme::r_16()))
                 .into_any_element()
         };
         let stage = div()
@@ -1277,7 +1293,10 @@ impl PreviewPane {
             .relative()
             .size_full()
             .child(stage)
-            .child(self.zoom_chip(width, height, window.scale_factor(), cx))
+            // The peek is a glance: no zoom to tell about.
+            .when(self.props.peek.is_none(), |d| {
+                d.child(self.zoom_chip(width, height, window.scale_factor(), cx))
+            })
             .into_any_element()
     }
 }
@@ -1300,6 +1319,25 @@ pub(crate) fn peek_card(viewport: gpui::Size<Pixels>) -> gpui::Size<Pixels> {
     gpui::size(
         side(viewport.width, PEEK_W, 0.5, PEEK_MIN_W),
         side(viewport.height, PEEK_H, 0.6, PEEK_MIN_H),
+    )
+}
+
+/// The peek's card for a picture of `shape` (width, height in pixels): [`peek_card`]'s box
+/// narrowed to the picture's proportions, so it fills the card, but no narrower or lower than
+/// the card at least (a long panorama or a tall strip gets bars). `None`: the box itself.
+pub(crate) fn peek_card_shaped(
+    viewport: gpui::Size<Pixels>,
+    shape: Option<(u32, u32)>,
+) -> gpui::Size<Pixels> {
+    let card = peek_card(viewport);
+    let Some((width, height)) = shape.filter(|&(w, h)| w > 0 && h > 0) else {
+        return card;
+    };
+    let fit = fit_rect(Bounds::new(Point::default(), card), width, height).size;
+    gpui::size(
+        fit.width.max(theme::scaled_px(PEEK_MIN_W).min(card.width)),
+        fit.height
+            .max(theme::scaled_px(PEEK_SHAPED_MIN_H).min(card.height)),
     )
 }
 
@@ -1553,6 +1591,8 @@ const PEEK_W: f32 = 480.;
 const PEEK_H: f32 = 380.;
 const PEEK_MIN_W: f32 = 260.;
 const PEEK_MIN_H: f32 = 200.;
+/// A picture's card is no lower than this, so a panorama keeps room for its caption.
+const PEEK_SHAPED_MIN_H: f32 = 140.;
 /// Between the pointer and the peek's card, and between the card and the window's edges.
 const PEEK_GAP: f32 = 18.;
 const PEEK_MARGIN: f32 = 8.;
