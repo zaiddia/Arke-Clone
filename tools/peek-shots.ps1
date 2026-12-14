@@ -67,7 +67,7 @@ $profileDir = Join-Path $env:RUNNER_TEMP "arke-profile-$Theme"
 New-Item -ItemType Directory -Force "$profileDir\Roaming\Arke", "$profileDir\Local" | Out-Null
 $settings = @{ whats_new_auto = $false; keep_running = $false; update_auto = $false; open_folders_in_arke = $false
   welcome_seen = $true; theme = $Theme; language = 'es'; material = 'acrylic'; transparency = 'high'
-  window = @{ x = 80; y = 80; width = 1100; height = 680; maximized = $false } }
+  window = @{ x = 30; y = 20; width = 960; height = 640; maximized = $false } }
 [IO.File]::WriteAllText("$profileDir\Roaming\Arke\settings.json", ($settings | ConvertTo-Json -Depth 4))
 $env:APPDATA = "$profileDir\Roaming"; $env:LOCALAPPDATA = "$profileDir\Local"
 $env:ARKE_NO_FOLDER_HANDLER = '1'; $env:ARKE_UNINSTALL_SANDBOX = '1'
@@ -105,19 +105,21 @@ function Shot($name) {
 $f = [P]::Frame($window)
 Shot 'folder'
 # Rest the pointer on each row in turn: the peek opens after 0.6 s.
-$x = $f.l + 260
-foreach ($dy in 150, 180, 210, 240, 270) {
+# The rows of the three files, past the sidebar.
+$x = $f.l + 420
+foreach ($dy in 146, 180, 213) {
   [P]::SetCursorPos($x - 4, $f.t + $dy) | Out-Null; Start-Sleep -Milliseconds 80
   [P]::SetCursorPos($x, $f.t + $dy) | Out-Null
   Start-Sleep -Milliseconds 1600
   Shot "hover-$dy"
 }
 # The folder's menu: a right click on the empty part of the list, then down to "Group by".
-[P]::SetCursorPos($f.l + 500, $f.b - 120) | Out-Null; Start-Sleep -Milliseconds 400
+[P]::SetCursorPos($f.l + 420, $f.b - 120) | Out-Null; Start-Sleep -Milliseconds 400
 [P]::mouse_event(0x0008, 0, 0, 0, [UIntPtr]::Zero); [P]::mouse_event(0x0010, 0, 0, 0, [UIntPtr]::Zero)
 Start-Sleep 2
 Shot 'menu'
-foreach ($k in 1..7) { [Windows.Forms.SendKeys]::SendWait('{DOWN}'); Start-Sleep -Milliseconds 150 }
+# New, View, Sort by, Group by (Paste and Undo are off and skipped).
+foreach ($k in 1..4) { [Windows.Forms.SendKeys]::SendWait('{DOWN}'); Start-Sleep -Milliseconds 150 }
 [Windows.Forms.SendKeys]::SendWait('{RIGHT}'); Start-Sleep 1
 Shot 'menu-group'
 Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
