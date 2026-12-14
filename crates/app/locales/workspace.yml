@@ -1872,6 +1872,28 @@ cmd.select_all:
   ru: "Выделить все"
   fr: "Tout sélectionner"
   ko: "모두 선택"
+cmd.invert_selection:
+  en: Invert selection
+  zh-TW: 反向選取
+  zh-CN: 反向选择
+  de: Auswahl umkehren
+  es: Invertir selección
+  pt-BR: Inverter seleção
+  ja: 選択の切り替え
+  ru: "Обратить выделение"
+  fr: "Inverser la sélection"
+  ko: "선택 영역 반전"
+cmd.select_same_type:
+  en: Select the same type
+  zh-TW: 選取相同類型
+  zh-CN: 选择相同类型
+  de: Gleichen Typ auswählen
+  es: Seleccionar del mismo tipo
+  pt-BR: Selecionar o mesmo tipo
+  ja: 同じ種類を選択
+  ru: "Выделить файлы того же типа"
+  fr: "Sélectionner le même type"
+  ko: "같은 형식 선택"
 cmd.open_in_split:
   en: Open folder in split pane
   zh-TW: 在分割窗格開啟資料夾

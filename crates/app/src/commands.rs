@@ -410,6 +410,18 @@ pub(crate) static COMMANDS: &[Command] = &[
     command!("toggle_tree", EXPLORER, [], crate::explorer::ToggleTree),
     command!("select_all", LIST, ["ctrl-a"], crate::explorer::SelectAll),
     command!(
+        "invert_selection",
+        LIST,
+        ["ctrl-shift-i"],
+        crate::explorer::InvertSelection
+    ),
+    command!(
+        "select_same_type",
+        LIST,
+        [],
+        crate::explorer::SelectSameType
+    ),
+    command!(
         "quick_look",
         LIST,
         ["space", "shift-space"],

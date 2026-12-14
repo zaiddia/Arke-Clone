@@ -11,10 +11,10 @@ use gpui::{App, Context, KeyDownEvent, MouseDownEvent, Pixels, ScrollStrategy, W
 use super::{
     AppEvent, CursorFirst, CursorLast, CursorLeft, CursorNext, CursorPrev, CursorRight, Escape,
     Explorer, ExplorerEvent, ExtendFirst, ExtendLast, ExtendLeft, ExtendNext, ExtendPageDown,
-    ExtendPageUp, ExtendPrev, ExtendRight, GoUp, MoveLeft, MoveRight, OpenInNewTab, OpenInSplit,
-    OpenLocation, OpenSelected, SelectAll, SelectFirst, SelectLast, SelectNext, SelectPageDown,
-    SelectPageUp, SelectPrev, ShowProperties, SpacePreview, Step, ToggleCursor, ViewColumns,
-    ViewDetails, ViewMode, preview, spawn_thread,
+    ExtendPageUp, ExtendPrev, ExtendRight, GoUp, InvertSelection, MoveLeft, MoveRight,
+    OpenInNewTab, OpenInSplit, OpenLocation, OpenSelected, SelectAll, SelectFirst, SelectLast,
+    SelectNext, SelectPageDown, SelectPageUp, SelectPrev, SelectSameType, ShowProperties,
+    SpacePreview, Step, ToggleCursor, ViewColumns, ViewDetails, ViewMode, preview, spawn_thread,
 };
 use crate::press_guard::is_double_click;
 use crate::settings::Density;
@@ -503,6 +503,51 @@ impl Explorer {
             self.drop_hidden_selection();
             cx.notify();
         }
+    }
+
+    /// Invert selection: the items shown that weren't selected are, and the others aren't. Not
+    /// in search results, which keep a selection of their own.
+    pub(super) fn invert_selection(
+        &mut self,
+        _: &InvertSelection,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.invert_selection_now(cx);
+    }
+
+    pub(super) fn invert_selection_now(&mut self, cx: &mut Context<Self>) {
+        if self.search.mode {
+            return;
+        }
+        if let Some(view) = self.view() {
+            self.selection.invert(&view);
+            self.drop_hidden_selection();
+            cx.notify();
+        }
+    }
+
+    /// Select the same type: adds every item of the cursor item's type (its extension, or every
+    /// folder for a folder), as Directory Opus's "Select same type". Not in search results.
+    pub(super) fn select_same_type(
+        &mut self,
+        _: &SelectSameType,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.select_same_type_now(cx);
+    }
+
+    pub(super) fn select_same_type_now(&mut self, cx: &mut Context<Self>) {
+        if self.search.mode {
+            return;
+        }
+        let (Some(ix), Some(view)) = (self.cursor, self.view()) else {
+            return;
+        };
+        self.selection.select_same_type(&view, ix);
+        self.drop_hidden_selection();
+        cx.notify();
     }
 
     pub(super) fn toggle_cursor(

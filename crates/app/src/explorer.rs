@@ -167,6 +167,10 @@ actions!(
         CursorFirst,
         CursorLast,
         SelectAll,
+        /// Selects what wasn't selected and unselects the rest (Ctrl+Shift+I).
+        InvertSelection,
+        /// Adds the items of the cursor item's type: its extension, or every folder.
+        SelectSameType,
         ToggleCursor,
         /// Space: Quick Look (or the external preview program), a command like the others so its
         /// key can be changed or cleared.
@@ -263,6 +267,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new("ctrl-home", CursorFirst, list),
         KeyBinding::new("ctrl-end", CursorLast, list),
         KeyBinding::new("ctrl-a", SelectAll, list),
+        KeyBinding::new("ctrl-shift-i", InvertSelection, list),
         KeyBinding::new("ctrl-space", ToggleCursor, list),
         // Where Ctrl+Space turns the Chinese input method on and off (#944).
         KeyBinding::new("ctrl-alt-space", ToggleCursor, list),

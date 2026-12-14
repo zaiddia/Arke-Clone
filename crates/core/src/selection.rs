@@ -226,6 +226,38 @@ impl Selection {
         self.bump_revision();
     }
 
+    /// Invert selection: what was selected isn't, everything else in `entries` is. The cursor
+    /// stays where it is.
+    pub fn invert(&mut self, entries: &[Entry]) {
+        let inverted: HashSet<Arc<str>> = entries
+            .iter()
+            .filter(|e| !self.names.contains(&*e.name))
+            .map(|e| Arc::clone(&e.name))
+            .collect();
+        self.names = inverted;
+        self.bump_revision();
+    }
+
+    /// Select the same type: everything in `entries` of the kind of item `ix` is added to the
+    /// selection. Folders for a folder; for a file, the files with its extension (without regard
+    /// to case: `.JPG` and `.jpg` are one type), or those without any for one without.
+    pub fn select_same_type(&mut self, entries: &[Entry], ix: usize) {
+        let Some(like) = entries.get(ix) else {
+            return;
+        };
+        let folder = like.is_dir_like();
+        let ext = like.extension();
+        self.names.extend(
+            entries
+                .iter()
+                .filter(|e| {
+                    e.is_dir_like() == folder && (folder || e.extension().eq_ignore_ascii_case(ext))
+                })
+                .map(|e| Arc::clone(&e.name)),
+        );
+        self.bump_revision();
+    }
+
     /// After a full content replacement, drops names that no longer exist.
     pub fn retain_existing(&mut self, entries: &[Entry]) {
         if self.names.is_empty() {
@@ -293,6 +325,50 @@ mod tests {
             .filter(|e| sel.contains(&e.name))
             .map(|e| e.name.to_string())
             .collect()
+    }
+
+    #[test]
+    fn invert_swaps_selected_and_unselected() {
+        let list = entries(&["a", "b", "c", "d"]);
+        let mut sel = Selection::default();
+        sel.select_only(&list, 1);
+        sel.toggle(&list, 3);
+        let before = sel.revision();
+        sel.invert(&list);
+        assert_eq!(selected(&sel, &list), ["a", "c"]);
+        assert_ne!(sel.revision(), before);
+        // The cursor stays on the last item toggled.
+        assert_eq!(sel.cursor_name().map(|n| &**n), Some("d"));
+        sel.invert(&list);
+        assert_eq!(selected(&sel, &list), ["b", "d"]);
+        // Nothing selected: everything is.
+        sel.clear();
+        sel.invert(&list);
+        assert_eq!(sel.len(), 4);
+    }
+
+    #[test]
+    fn same_type_adds_the_extension_or_the_folders() {
+        let mut list = entries(&["a.jpg", "b.PNG", "c.JPG", "notes", "d.png", "e.jpg.txt"]);
+        list.push(Entry::new("Photos", EntryKind::Dir, 0, None, 0));
+        list.push(Entry::new("Music", EntryKind::Dir, 0, None, 0));
+        let mut sel = Selection::default();
+        sel.select_only(&list, 0);
+        sel.select_same_type(&list, 0);
+        assert_eq!(selected(&sel, &list), ["a.jpg", "c.JPG"]);
+        // Added to what was selected, not in its place.
+        sel.select_same_type(&list, 1);
+        assert_eq!(selected(&sel, &list), ["a.jpg", "b.PNG", "c.JPG", "d.png"]);
+        sel.clear();
+        sel.select_same_type(&list, 6);
+        assert_eq!(selected(&sel, &list), ["Photos", "Music"]);
+        sel.clear();
+        sel.select_same_type(&list, 3);
+        assert_eq!(selected(&sel, &list), ["notes"]);
+        // Past the end: nothing happens.
+        sel.clear();
+        sel.select_same_type(&list, 99);
+        assert!(sel.is_empty());
     }
 
     #[test]
