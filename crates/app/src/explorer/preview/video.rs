@@ -1097,7 +1097,8 @@ fn video_seek_row(view: &VideoView, play: &Playback, this: WeakEntity<PreviewPan
 }
 
 /// A button of the player: a light icon in a square that gets a light wash under the pointer.
-fn player_button(
+/// The peek's caption has one too, over the picture.
+pub(super) fn player_button(
     id: &'static str,
     icon: Icon,
     tip: String,

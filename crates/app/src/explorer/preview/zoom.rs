@@ -305,7 +305,7 @@ impl PreviewPane {
     /// window rather than measured, so the first frame and the PDF render size already match.
     pub(super) fn look_area(&self) -> gpui::Size<Pixels> {
         if self.props.peek.is_some() {
-            super::quick_look::peek_stage(self.props.screen.0)
+            super::quick_look::peek_stage(self.props.screen.0, self.peek_bare())
         } else {
             look_stage(self.props.screen.0)
         }
@@ -503,9 +503,11 @@ mod zoom_tests {
         let card = peek_card(window);
         assert!(card.width <= px_(480.) && card.height <= px_(380.));
         assert!(card.width < look_card(window).width);
-        let stage = peek_stage(window);
+        let stage = peek_stage(window, false);
         assert_eq!(stage.width, card.width);
         assert!(stage.height < card.height);
+        // A picture or a video fills the card.
+        assert_eq!(peek_stage(window, true), card);
         let inside = |at: Point<Pixels>| {
             at.x >= px(0.)
                 && at.y >= px(0.)

@@ -497,6 +497,7 @@ scaled!(r_4, 4.);
 scaled!(r_8, 8.);
 // Floating surfaces: menus, dropdown lists, flyouts, dialogs, toasts.
 scaled!(r_12, 12.);
+scaled!(r_16, 16.);
 /// Pills, progress bars.
 pub const R_FULL: Pixels = px(999.);
 /// Line height (relative to the font size) for text in a box shorter than the default line
@@ -1923,6 +1924,25 @@ pub fn elev_3() -> Vec<BoxShadow> {
         vec![
             light_edge(0.16, 2.),
             drop_shadow(alpha(p().veil, 0.16), 3., 8.),
+        ]
+    }
+}
+
+/// The peek's card (the file the pointer rests on): it floats beside the pointer, higher than a
+/// dialog, so its shadow is wider and softer: a close drop and a wide one, and in the dark theme
+/// a lit inner edge, which reads as the rim of a pane of glass.
+pub fn elev_peek() -> Vec<BoxShadow> {
+    if is_dark() {
+        vec![
+            drop_shadow(alpha(p().veil, 0.30), 2., 6.),
+            drop_shadow(alpha(p().veil, 0.45), 14., 36.),
+            inner_hairline(alpha(p().ink, FLOAT_EDGE * 1.4)),
+        ]
+    } else {
+        vec![
+            light_edge(0.14, 2.),
+            drop_shadow(alpha(p().veil, 0.10), 2., 6.),
+            drop_shadow(alpha(p().veil, 0.22), 14., 36.),
         ]
     }
 }

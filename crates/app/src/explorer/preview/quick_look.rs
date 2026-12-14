@@ -77,6 +77,8 @@ impl PreviewPane {
         } else {
             look_card(viewport)
         };
+        // A picture or a video in the peek: edge to edge, its name over it on a glass strip.
+        let bare = peek.is_some() && self.peek_bare();
         // What the title bar says (type, size, pages...), read after the name.
         let meta = crate::a11y::active().then(|| self.look_meta(preview));
         // Moved to another item with the arrows: a screen reader reads the card's new name, but
@@ -106,16 +108,25 @@ impl PreviewPane {
             .relative()
             .flex()
             .flex_col()
-            .rounded(theme::r_12())
+            .rounded(if peek.is_some() {
+                theme::r_16()
+            } else {
+                theme::r_12()
+            })
             .bg(theme::overlay())
-            .shadow(theme::elev_3())
+            .shadow(if peek.is_some() {
+                theme::elev_peek()
+            } else {
+                theme::elev_3()
+            })
             .overflow_hidden()
             .ui_font()
             .text_size(theme::fs_14())
             .text_color(theme::text())
             .on_click(|_, _, cx| cx.stop_propagation())
-            .child(self.quick_look_header(preview, cx))
+            .when(!bare, |d| d.child(self.quick_look_header(preview, cx)))
             .child(self.quick_look_middle(preview, window, cx))
+            .when(bare, |d| d.child(self.peek_caption(preview, cx)))
             .when(peek.is_none(), |d| {
                 d.child(self.quick_look_footer(preview, size.width, cx))
             })
@@ -163,7 +174,8 @@ impl PreviewPane {
                 deferred(
                     anchored()
                         .position(peek_place(viewport, anchor, size))
-                        .child(crate::motion::appear(card, "peek-card", 0., 0.)),
+                        // Rises a little into place, as a flyout does.
+                        .child(crate::motion::appear(card, "peek-card", 0., 6.)),
                 )
                 .with_priority(2)
                 .into_any_element(),
@@ -232,12 +244,16 @@ impl PreviewPane {
     ) -> impl IntoElement {
         // A playing video's black stage runs between the bars with no hairlines, like a player.
         let video = self.video_keys_shown(preview);
+        // The peek's picture runs to the card's edges too: no bars to set it off from.
+        let bare = self.props.peek.is_some() && self.peek_bare();
         div()
             .debug_selector(|| "ql-stage".into())
             .flex_1()
             .min_h_0()
             .relative()
-            .when(!video, |d| d.border_y_1().border_color(theme::line()))
+            .when(!video && !bare, |d| {
+                d.border_y_1().border_color(theme::line())
+            })
             .bg(if video {
                 theme::video_stage()
             } else {
@@ -471,6 +487,74 @@ impl PreviewPane {
     /// Quick Look title bar: kind icon, name over a details line (type, size, modified...), then
     /// Open, Open with, Show in folder (search results) and Close. A name too long for the bar
     /// shows whole on hover.
+    /// Whether the peek shows its file edge to edge: a picture or a video, which read best
+    /// without a bar, their name over them. Documents, PDFs and text keep the title bar.
+    pub(super) fn peek_bare(&self) -> bool {
+        self.preview.as_ref().is_some_and(|p| {
+            matches!(
+                known_kind(&p.path, &p.entry),
+                FileKind::Image | FileKind::Video
+            )
+        })
+    }
+
+    /// The peek's caption over a picture or a video: its icon, name and details in light text on
+    /// a dark strip that fades into the picture (glass over it, as a photo app's), and Open as a
+    /// round button. A video's own controls come up from the bottom as in Quick Look.
+    fn peek_caption(&self, preview: &Preview, cx: &mut Context<Self>) -> impl IntoElement {
+        let name = SharedString::from(arke_core::tree::leaf(&preview.entry.name).to_owned());
+        div()
+            .debug_selector(|| "peek-caption".into())
+            .absolute()
+            .top_0()
+            .left_0()
+            .right_0()
+            .pl(theme::s_12())
+            .pr(theme::s_8())
+            .pt(theme::s_8())
+            .pb(theme::s_24())
+            .flex()
+            .items_center()
+            .gap(theme::s_8())
+            .bg(gpui::linear_gradient(
+                180.,
+                gpui::linear_color_stop(theme::video_scrim(), 0.),
+                gpui::linear_color_stop(theme::video_scrim_clear(), 1.),
+            ))
+            .text_color(theme::video_ink())
+            .child(kind_icon(
+                known_kind(&preview.path, &preview.entry),
+                theme::icon(),
+            ))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .child(
+                        div()
+                            .truncate()
+                            .text_size(theme::fs_13())
+                            .font_weight(theme::FW_STRONG)
+                            .child(name),
+                    )
+                    .child(
+                        div()
+                            .truncate()
+                            .text_size(theme::fs_12())
+                            .text_color(theme::video_ink_muted())
+                            .child(self.look_meta(preview)),
+                    ),
+            )
+            .child(super::video::player_button(
+                "peek-open",
+                crate::assets::Icon::Open,
+                format!("{} (Enter)", t!("menu.open")),
+                cx.listener(|this, _: &ClickEvent, _, cx| this.look_open(cx)),
+            ))
+    }
+
     pub(super) fn quick_look_header(
         &self,
         preview: &Preview,
@@ -1219,9 +1303,13 @@ pub(crate) fn peek_card(viewport: gpui::Size<Pixels>) -> gpui::Size<Pixels> {
     )
 }
 
-/// The peek's stage: the card under its title bar and the stage's hairlines (no bottom bar).
-pub(super) fn peek_stage(viewport: gpui::Size<Pixels>) -> gpui::Size<Pixels> {
+/// The peek's stage: the card under its title bar and the stage's hairlines (no bottom bar), or
+/// the whole card for a picture or a video (`bare`), whose name lies over it.
+pub(super) fn peek_stage(viewport: gpui::Size<Pixels>, bare: bool) -> gpui::Size<Pixels> {
     let card = peek_card(viewport);
+    if bare {
+        return card;
+    }
     gpui::size(
         card.width,
         (card.height - theme::h_bar() - px(2.)).max(px(1.)),
