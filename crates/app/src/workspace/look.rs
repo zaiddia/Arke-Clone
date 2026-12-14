@@ -77,7 +77,11 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
     // Material follows the setting; machines without Mica always get solid (Acrylic included).
     theme::set_mica(look.material != crate::settings::Material::Solid);
     theme::set_acrylic(look.material == crate::settings::Material::Acrylic);
-    theme::set_clear_paper(look.transparency == crate::settings::Transparency::High);
+    theme::set_glass(match look.transparency {
+        crate::settings::Transparency::Standard => 0,
+        crate::settings::Transparency::High => 1,
+        crate::settings::Transparency::Full => 2,
+    });
     window.set_background_appearance(backdrop(look.material));
     let chosen = match SettingsStore::global(cx).read(cx).settings.theme {
         crate::settings::ThemeMode::Light => Some(false),

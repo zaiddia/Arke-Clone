@@ -346,16 +346,16 @@ material.solid:
   fr: "Uni"
   ko: "단색"
 settings.transparency:
-  en: File list transparency
-  zh-TW: 檔案清單透明度
-  zh-CN: 文件列表透明度
-  de: Transparenz der Dateiliste
-  es: Transparencia de la lista de archivos
-  pt-BR: Transparência da lista de arquivos
-  ja: ファイル一覧の透明度
-  ru: "Прозрачность списка файлов"
-  fr: "Transparence de la liste des fichiers"
-  ko: "파일 목록 투명도"
+  en: Glass over the whole window
+  zh-TW: 整個視窗的玻璃效果
+  zh-CN: 整个窗口的玻璃效果
+  de: Glaseffekt im ganzen Fenster
+  es: Efecto vidrio en toda la ventana
+  pt-BR: Efeito de vidro em toda a janela
+  ja: ウィンドウ全体のガラス効果
+  ru: "Эффект стекла во всём окне"
+  fr: "Effet verre dans toute la fenêtre"
+  ko: "창 전체 유리 효과"
 transparency.standard:
   en: Standard
   zh-TW: 標準
@@ -378,6 +378,17 @@ transparency.high:
   ru: "Высокая"
   fr: "Élevée"
   ko: "높음"
+transparency.full:
+  en: Full
+  zh-TW: 完整
+  zh-CN: 完整
+  de: Vollständig
+  es: Completa
+  pt-BR: Completa
+  ja: 全体
+  ru: "Полная"
+  fr: "Totale"
+  ko: "전체"
 accent.arke:
   en: Arke orange
   zh-TW: Arke 橘

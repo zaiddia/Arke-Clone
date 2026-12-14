@@ -119,10 +119,11 @@ pub(super) fn material(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEleme
 }
 
 /// How much of the material the file list and the preview let through.
-pub(super) fn transparency_options() -> [(Transparency, Cow<'static, str>); 2] {
+pub(super) fn transparency_options() -> [(Transparency, Cow<'static, str>); 3] {
     [
         (Transparency::Standard, t!("transparency.standard")),
         (Transparency::High, t!("transparency.high")),
+        (Transparency::Full, t!("transparency.full")),
     ]
 }
 

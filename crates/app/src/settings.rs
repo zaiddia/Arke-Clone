@@ -359,8 +359,11 @@ pub(crate) enum Transparency {
     /// A light layer, as before this setting.
     #[default]
     Standard,
-    /// Glass over the whole window: as much as keeps the text legible (`theme::set_clear_paper`).
+    /// More of the material through the list: it still reads as a sheet (`theme::set_glass`).
     High,
+    /// Glass over the whole window: the list, the preview and the pages let nearly all of the
+    /// material through, as the sidebar does, as far as the text stays legible.
+    Full,
 }
 
 /// Where a new window opens when no path is given.

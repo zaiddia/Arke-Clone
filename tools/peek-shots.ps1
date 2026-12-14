@@ -68,7 +68,7 @@ Set-Content -Encoding UTF8 "$demo\leeme.md" "# Proyecto`r`n`r`nUn **ejemplo** de
 $profileDir = Join-Path $env:RUNNER_TEMP "arke-profile-$Theme"
 New-Item -ItemType Directory -Force "$profileDir\Roaming\Arke", "$profileDir\Local" | Out-Null
 $settings = @{ whats_new_auto = $false; keep_running = $false; update_auto = $false; open_folders_in_arke = $false
-  welcome_seen = $true; theme = $Theme; language = 'es'; material = 'acrylic'; transparency = 'high'
+  welcome_seen = $true; theme = $Theme; language = 'es'; material = 'acrylic'; transparency = 'full'
   window = @{ x = 30; y = 20; width = 960; height = 640; maximized = $false } }
 [IO.File]::WriteAllText("$profileDir\Roaming\Arke\settings.json", ($settings | ConvertTo-Json -Depth 4))
 $env:APPDATA = "$profileDir\Roaming"; $env:LOCALAPPDATA = "$profileDir\Local"
