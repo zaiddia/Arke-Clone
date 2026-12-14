@@ -531,6 +531,42 @@ impl Explorer {
         }
     }
 
+    /// "Group by": no sections, or sections by one of the sort columns (the list sorts by it).
+    fn group_submenu(&self) -> MenuEntry {
+        use MenuCommand as C;
+        let grouped = self.display.group_rows;
+        let column = self.sort.column;
+        let mut children = vec![
+            checked_item(t!("menu.group_none"), None, C::GroupBy(None), !grouped),
+            MenuEntry::Separator,
+        ];
+        children.extend(
+            crate::explorer::sortopts::SORT_COLUMNS
+                .into_iter()
+                .map(|c| {
+                    checked_item(
+                        crate::explorer::sortopts::column_label(c),
+                        None,
+                        C::GroupBy(Some(c)),
+                        grouped && column == c,
+                    )
+                }),
+        );
+        MenuEntry::Submenu {
+            label: t!("menu.group_by").into(),
+            access: None,
+            enabled: true,
+            icon: None,
+            glyph: Some(Icon::Group),
+            children,
+            shell: false,
+            lazy: None,
+            // No entry of its own in Settings › Context menu: it goes with View, as Sort by.
+            key: None,
+            pin: None,
+        }
+    }
+
     #[expect(
         clippy::too_many_lines,
         reason = "One section per menu kind (background, single, multi), listed top to bottom as on screen"
@@ -573,6 +609,7 @@ impl Explorer {
             // Search results keep their own order (relevance, or their headers).
             if !self.search.mode {
                 entries.push(self.sort_submenu());
+                entries.push(self.group_submenu());
             }
             entries.extend([
                 item(lab("refresh", t!("menu.refresh")), Some("F5"), C::Refresh),
@@ -729,6 +766,10 @@ impl Explorer {
                 None,
                 C::MoveToNewFolder,
             ));
+            // The other pictures (or folders, or PDFs...) here too, as in Directory Opus.
+            if single {
+                entries.push(item(t!("menu.select_same_type"), None, C::SelectSameType));
+            }
         }
         // Split view: Alt+C / Alt+M are hard to find from the keyboard alone.
         if self.pane.peer.is_some() {
@@ -1089,6 +1130,7 @@ fn pref_key(entry: &MenuEntry) -> Option<&'static str> {
             | C::ViewPhotos
             | C::SortBy(_)
             | C::SortDirection(_)
+            | C::GroupBy(_)
             | C::Refresh => Some("view"),
             C::KeepOnDevice | C::FreeUpSpace => Some("cloud"),
             C::AddToShelf => Some("shelf"),

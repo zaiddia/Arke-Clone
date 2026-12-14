@@ -149,6 +149,21 @@ impl Explorer {
         self.set_sort(sort, cx);
     }
 
+    /// "Group by" picked: sections by that column, which the list is sorted by too (sections
+    /// follow the sort), or none. Grouping is a setting: every tab follows, as with the View
+    /// options' switch.
+    pub(super) fn pick_group_by(&mut self, column: Option<SortColumn>, cx: &mut Context<Self>) {
+        if let Some(column) = column {
+            self.pick_sort_column(column, cx);
+        }
+        let on = column.is_some();
+        if self.display.group_rows != on {
+            crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
+                s.update(|s| s.group_rows = on, cx);
+            });
+        }
+    }
+
     /// Ascending or Descending picked: the primary key turns that way; any further keys stay, as
     /// with Shift+click on the primary header.
     pub(super) fn pick_sort_direction(&mut self, ascending: bool, cx: &mut Context<Self>) {

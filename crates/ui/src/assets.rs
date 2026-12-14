@@ -169,6 +169,7 @@ icons![
     FileExt => "file-ext",
     Image => "image",
     Sort => "sort",
+    Group => "group",
     Globe => "globe",
     Power => "power",
     Info => "info",

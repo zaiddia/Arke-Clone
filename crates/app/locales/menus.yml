@@ -624,6 +624,39 @@ menu.move_to_new_folder:
   ru: "Переместить в новую папку"
   fr: "Déplacer vers un nouveau dossier"
   ko: "새 폴더로 이동"
+menu.select_same_type:
+  en: Select the same type
+  zh-TW: 選取相同類型
+  zh-CN: 选择相同类型
+  de: Gleichen Typ auswählen
+  es: Seleccionar del mismo tipo
+  pt-BR: Selecionar o mesmo tipo
+  ja: 同じ種類を選択
+  ru: "Выделить файлы того же типа"
+  fr: "Sélectionner le même type"
+  ko: "같은 형식 선택"
+menu.group_by:
+  en: Group by
+  zh-TW: 分組依據
+  zh-CN: 分组依据
+  de: Gruppieren nach
+  es: Agrupar por
+  pt-BR: Agrupar por
+  ja: グループで表示
+  ru: "Группировать по"
+  fr: "Regrouper par"
+  ko: "그룹화 기준"
+menu.group_none:
+  en: (None)
+  zh-TW: (無)
+  zh-CN: (无)
+  de: (Keine)
+  es: (Ninguno)
+  pt-BR: (Nenhum)
+  ja: (なし)
+  ru: "(Нет)"
+  fr: "(Aucun)"
+  ko: "(없음)"
 menu.copy_to_other_pane:
   en: Copy to other pane
   zh-TW: 複製到另一個窗格

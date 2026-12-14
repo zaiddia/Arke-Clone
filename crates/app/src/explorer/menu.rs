@@ -189,6 +189,11 @@ pub(crate) enum MenuCommand {
     SortBy(arke_core::SortColumn),
     /// Background menu "Sort by": ascending (`true`) or descending.
     SortDirection(bool),
+    /// Background menu "Group by": in sections by this column (sorted by it), or `None`: no
+    /// sections.
+    GroupBy(Option<arke_core::SortColumn>),
+    /// An item's menu: adds the items of its type to the selection.
+    SelectSameType,
     RevealInExplorer,
     MoreOptions,
     /// Pin or unpin (the current folder if nothing is selected). Goes to the tiles if one is free,
